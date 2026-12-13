@@ -1,0 +1,136 @@
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$module = (Join-Path $root 'cmake\Coverage.cmake').Replace('\', '/')
+$directory = Join-Path ([IO.Path]::GetTempPath()) ("llvm-discovery-test-{0}" -f [guid]::NewGuid())
+New-Item -ItemType Directory -Path $directory | Out-Null
+
+try {
+    $source = Join-Path $directory 'superbuild'
+    $scoped = Join-Path $source 'scoped'
+    $nested = Join-Path $scoped 'nested'
+    $unrelated = Join-Path $source 'unrelated'
+    $unprocessed = Join-Path $source 'unprocessed'
+    New-Item -ItemType Directory -Path $source, $scoped, $nested, $unrelated, $unprocessed | Out-Null
+    @'
+cmake_minimum_required(VERSION 3.21)
+project(CoverageDiscovery NONE)
+enable_testing()
+include("@MODULE@")
+# Configure-time discovery needs no compiler or LLVM executables.
+set(CMAKE_CXX_COMPILER_ID Clang)
+set(CMAKE_CXX_COMPILER "${CMAKE_COMMAND}")
+set(CMAKECOVERAGE_LLVM_COV "${CMAKE_COMMAND}" CACHE FILEPATH "")
+set(CMAKECOVERAGE_LLVM_PROFDATA "${CMAKE_COMMAND}" CACHE FILEPATH "")
+add_executable(test_command IMPORTED GLOBAL)
+set_target_properties(test_command PROPERTIES IMPORTED_LOCATION "${CMAKE_COMMAND}")
+add_test(NAME outside.parent COMMAND test_command -E true)
+set_tests_properties(outside.parent PROPERTIES ENVIRONMENT "EXISTING_ENV=preserved")
+if(REGISTER_OUTSIDE)
+    cmake_coverage_register_test(NAME outside.parent TARGET test_command)
+endif()
+add_subdirectory(unrelated)
+add_subdirectory(scoped)
+'@.Replace('@MODULE@', $module) | Set-Content -LiteralPath (Join-Path $source 'CMakeLists.txt')
+    @'
+add_test(NAME outside.sibling COMMAND test_command -E true)
+if(REGISTER_OUTSIDE)
+    coverage_register_test(outside.sibling test_command)
+endif()
+'@ | Set-Content -LiteralPath (Join-Path $unrelated 'CMakeLists.txt')
+    @'
+project(Scoped NONE)
+add_test(NAME inside.root COMMAND test_command -E true)
+set_tests_properties(inside.root PROPERTIES ENVIRONMENT "EXISTING_ENV=preserved")
+if(REGISTER_INSIDE)
+    coverage_register_test(inside.root test_command)
+endif()
+add_subdirectory(nested)
+cmake_coverage_enable()
+'@ | Set-Content -LiteralPath (Join-Path $scoped 'CMakeLists.txt')
+    @'
+add_test(NAME inside.nested COMMAND test_command -E true)
+if(REGISTER_NESTED)
+    coverage_register_test(inside.nested test_command)
+endif()
+'@ | Set-Content -LiteralPath (Join-Path $nested 'CMakeLists.txt')
+    Set-Content -LiteralPath (Join-Path $unprocessed 'CMakeLists.txt') -Value '# Not added to the build.'
+
+    $cases = @(
+        @{ name = 'default'; outside = 'ON' }
+        @{ name = 'default-unregistered'; outside = 'OFF'; error = 'LLVM coverage tests must be registered with cmake_coverage_register_test(): outside.parent;outside.sibling' }
+        @{ name = 'scoped'; discoveryRoot = $scoped }
+        @{ name = 'relative'; discoveryRoot = '.' }
+        @{ name = 'scoped-registered-outside'; discoveryRoot = $scoped; outside = 'ON' }
+        @{ name = 'unregistered-inside'; discoveryRoot = $scoped; inside = 'OFF'; error = 'Coverage tests must be registered with coverage_register_test(): inside.root' }
+        @{ name = 'unregistered-nested'; discoveryRoot = $scoped; nested = 'OFF'; error = 'Coverage tests must be registered with coverage_register_test(): inside.nested' }
+        @{ name = 'missing'; discoveryRoot = (Join-Path $source 'missing'); error = 'CMAKECOVERAGE_TEST_DISCOVERY_ROOT must name an existing source directory' }
+        @{ name = 'file'; discoveryRoot = (Join-Path $scoped 'CMakeLists.txt'); error = 'COVERAGE_TEST_DISCOVERY_ROOT must name an existing source directory' }
+        @{ name = 'empty'; discoveryRoot = ''; error = 'COVERAGE_TEST_DISCOVERY_ROOT must name an existing source directory' }
+        @{ name = 'unprocessed'; discoveryRoot = $unprocessed; error = 'must be a source directory already processed by CMake' }
+    )
+    foreach ($case in $cases) {
+        $build = Join-Path $directory $case.name
+        $arguments = @('-S', $source, '-B', $build,
+            '-DREGISTER_OUTSIDE=OFF', '-DREGISTER_INSIDE=ON', '-DREGISTER_NESTED=ON')
+        foreach ($registration in @('outside', 'inside', 'nested')) {
+            if ($case.ContainsKey($registration)) {
+                $arguments += "-DREGISTER_$($registration.ToUpperInvariant())=$($case[$registration])"
+            }
+        }
+        if ($case.ContainsKey('discoveryRoot')) {
+            $arguments += "-DCMAKECOVERAGE_TEST_DISCOVERY_ROOT:PATH=$($case.discoveryRoot)"
+        }
+        $diagnostic = & cmake @arguments 2>&1
+        $exitCode = $LASTEXITCODE
+        $message = (($diagnostic -join ' ') -replace '\s+', ' ').Trim()
+        if ($case.ContainsKey('error')) {
+            if ($exitCode -eq 0 -or -not $message.Contains($case.error)) {
+                throw "Case '$($case.name)' did not fail with the expected diagnostic: $message"
+            }
+            continue
+        }
+        if ($exitCode -ne 0) {
+            throw "Case '$($case.name)' failed to configure: $message"
+        }
+        if ($case.name -eq 'default') {
+            $cache = Get-Content -LiteralPath (Join-Path $build 'CMakeCache.txt') -Raw
+            if (-not $cache.Contains("COVERAGE_TEST_DISCOVERY_ROOT:PATH=$($source.Replace('\', '/'))")) {
+                throw 'Default discovery root was not cached as CMAKE_SOURCE_DIR.'
+            }
+        }
+        $json = & ctest --test-dir $build -C Debug --show-only=json-v1
+        if ($LASTEXITCODE -ne 0) { throw "CTest enumeration failed for '$($case.name)'." }
+        $tests = ($json -join "`n" | ConvertFrom-Json).tests
+        $names = @($tests.name | Sort-Object)
+        if (($names -join ';') -cne 'inside.nested;inside.root;outside.parent;outside.sibling') {
+            throw "Discovery changed CTest's test list: $names"
+        }
+        foreach ($test in $tests) {
+            $environment = @($test.properties | Where-Object name -eq 'ENVIRONMENT' |
+                ForEach-Object { $_.value })
+            $registered = $test.name.StartsWith('inside.') -or
+                ($case.ContainsKey('outside') -and $case.outside -eq 'ON')
+            $testId = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+                [Text.Encoding]::UTF8.GetBytes($test.name))).ToLowerInvariant()
+            $expectedProfile = "LLVM_PROFILE_FILE=$($build.Replace('\', '/'))/coverage/profiles/$testId/%p.profraw"
+            if (($registered -and $expectedProfile -cnotin $environment) -or
+                (-not $registered -and @($environment -match '^LLVM_PROFILE_FILE=').Count -ne 0)) {
+                throw "Discovery changed registration for '$($test.name)': $environment"
+            }
+            if ($test.name -in @('inside.root', 'outside.parent') -and
+                'EXISTING_ENV=preserved' -cnotin $environment) {
+                throw "Registration lost the existing environment for '$($test.name)'."
+            }
+        }
+        $execution = & ctest --test-dir $build -C Debug --output-on-failure 2>&1
+        if ($LASTEXITCODE -ne 0 -or ($execution -join ' ') -notmatch '100% tests passed out of 4') {
+            throw "Discovery changed test execution for '$($case.name)': $execution"
+        }
+    }
+    Write-Output 'LLVM coverage discovery tests passed.'
+}
+finally {
+    Remove-Item -LiteralPath $directory -Recurse -Force
+}
