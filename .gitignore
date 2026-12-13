@@ -1,7 +1,7 @@
 # CMake build trees
 /build/
 /cmake-build-*/
-/out/
+out/
 
 # Coverage output
 /coverage/
