@@ -125,6 +125,11 @@ function(cmake_coverage_enable)
             )
         endif()
     endforeach()
+
+    # CMake Tools invokes a single package runner. Record the selected backend
+    # in the build tree so the runner can dispatch without IDE-specific state.
+    string(TOLOWER "${_backend}" _backend_mode)
+    file(WRITE "${CMAKE_BINARY_DIR}/cmakecoverage-mode.txt" "${_backend_mode}\n")
 endfunction()
 
 function(cmake_coverage_register_test)

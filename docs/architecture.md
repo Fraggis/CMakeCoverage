@@ -23,13 +23,13 @@ The public entry points are:
 ```cmake
 include(CMakeCoverage)
 
-cmake_coverage_enable()
-
-# LLVM only; call after cmake_coverage_enable().
+# LLVM only; register after add_test() and before enabling coverage.
 cmake_coverage_register_test(
     NAME   my.test
     TARGET my_test_executable
 )
+
+cmake_coverage_enable()
 ```
 
 The registration function is an LLVM-specific capability because LLVM

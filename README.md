@@ -33,7 +33,7 @@ The common targets are `cmake_coverage_clean` and
 `cmake_coverage_register_test(NAME ... TARGET ...)` to associate CTest tests
 with executable targets.
 
-See [Configuration](docs/configuration.md) and [Architecture](docs/architecture.md).
+See [Configuration](docs/configuration.md), [Architecture](docs/architecture.md), and the [basic example](examples/basic/README.md).
 
 ## Planned backends
 
@@ -54,6 +54,12 @@ CMakeCoverage/
 ├── docs/
 │   ├── architecture.md
 │   └── configuration.md
+├── examples/
+│   └── basic/
+│       ├── .vscode/
+│       ├── CMakeLists.txt
+│       ├── CMakePresets.json
+│       └── src/ and tests/
 ├── tests/
 └── CMakeLists.txt
 ```

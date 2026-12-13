@@ -30,8 +30,10 @@ add_test(NAME example.text COMMAND text_tests)
 # LLVM needs each CTest test associated with its executable. The registration
 # API is harmless for MSVC only once that backend's common contract supports it;
 # for now, keep the current extracted LLVM path explicit.
-cmake_coverage_register_test(NAME example.math TARGET math_tests)
-cmake_coverage_register_test(NAME example.text TARGET text_tests)
+if(NOT CMAKECOVERAGE_BACKEND STREQUAL "MSVC")
+    cmake_coverage_register_test(NAME example.math TARGET math_tests)
+    cmake_coverage_register_test(NAME example.text TARGET text_tests)
+endif()
 
 set(CMAKECOVERAGE_TEST_DISCOVERY_ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
 cmake_coverage_enable()
