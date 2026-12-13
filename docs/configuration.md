@@ -49,6 +49,36 @@ The backend selector accepts:
 Unsupported compilers and missing backend implementations or tools produce a
 configuration error. AUTO does not silently substitute a different backend.
 
+## Select the LLVM toolchain on Windows
+
+The LLVM compiler and coverage utilities must come from the same LLVM build.
+This is particularly important for Windows PE/COFF coverage: the LLVM build
+must include PE image binary-ID support (see
+[LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006)).
+
+Set the `LLVM_BUILD_DIR` environment variable to the root of that LLVM build.
+The example's `llvm-ninja` preset uses the following executables from its
+`bin` directory:
+
+- `clang-cl.exe` as `CMAKE_CXX_COMPILER`
+- `llvm-cov.exe` as `CMAKECOVERAGE_LLVM_COV`
+- `llvm-profdata.exe` as `CMAKECOVERAGE_LLVM_PROFDATA`
+
+For example, in PowerShell:
+
+```powershell
+[Environment]::SetEnvironmentVariable(
+    "LLVM_BUILD_DIR",
+    "D:\\path\\to\\llvm-project\\build",
+    "User"
+)
+```
+
+Restart VS Code after setting a user-level environment variable so the
+extension inherits it, then select or reconfigure the `llvm-ninja` preset.
+Do not mix a compiler from one LLVM installation with coverage tools from
+another. The preset intentionally does not contain a machine-specific path.
+
 ## Register LLVM coverage tests
 
 The LLVM backend needs an explicit association between each CTest test and the
