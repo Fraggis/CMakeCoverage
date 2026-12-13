@@ -2,7 +2,7 @@
 
 A reusable CMake and CTest coverage package for projects using either LLVM source-based coverage or Microsoft native code coverage.
 
-> **Project status:** Common API and backend-selection foundation. The LLVM and MSVC backend implementations are not yet extracted.
+> **Project status:** Common API and LLVM backend extracted. MSVC backend extraction is next.
 
 ## Goals
 

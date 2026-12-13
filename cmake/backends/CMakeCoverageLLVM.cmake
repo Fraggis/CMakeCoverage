@@ -1,5 +1,36 @@
 include_guard(GLOBAL)
 
+function(_cmake_coverage_collect_targets directory output_variable)
+    get_property(_targets DIRECTORY "${directory}" PROPERTY BUILDSYSTEM_TARGETS)
+    set(_all_targets "${_targets}")
+    get_property(_subdirectories DIRECTORY "${directory}" PROPERTY SUBDIRECTORIES)
+    foreach(_subdirectory IN LISTS _subdirectories)
+        _cmake_coverage_collect_targets("${_subdirectory}" _nested_targets)
+        list(APPEND _all_targets ${_nested_targets})
+    endforeach()
+    set("${output_variable}" "${_all_targets}" PARENT_SCOPE)
+endfunction()
+
+function(_cmake_coverage_validate_llvm_tests discovery_directory)
+    _cmake_coverage_collect_tests("${discovery_directory}" _all_tests)
+    get_property(_registered_tests GLOBAL PROPERTY _CMAKECOVERAGE_LLVM_REGISTERED_TESTS)
+    set(_unregistered_tests)
+    foreach(_test IN LISTS _all_tests)
+        if(NOT _test IN_LIST _registered_tests)
+            list(APPEND _unregistered_tests "${_test}")
+        endif()
+    endforeach()
+    if(_unregistered_tests)
+        message(FATAL_ERROR
+            "LLVM coverage tests must be registered with "
+            "cmake_coverage_register_test(): ${_unregistered_tests}"
+        )
+    endif()
+    if(NOT _registered_tests)
+        message(FATAL_ERROR "No LLVM coverage tests were registered in the configured discovery scope.")
+    endif()
+endfunction()
+
 function(_cmake_coverage_collect_tests directory output_variable)
     get_property(_tests DIRECTORY "${directory}" PROPERTY TESTS)
     set(_all_tests "${_tests}")
@@ -105,25 +136,21 @@ function(_cmake_coverage_enable_llvm)
         )
     endif()
 
-    _cmake_coverage_collect_tests("${_discovery_directory}" _all_tests)
-    get_property(_registered_tests GLOBAL PROPERTY _CMAKECOVERAGE_LLVM_REGISTERED_TESTS)
-    set(_unregistered_tests)
-    foreach(_test IN LISTS _all_tests)
-        if(NOT _test IN_LIST _registered_tests)
-            list(APPEND _unregistered_tests "${_test}")
+    cmake_language(DEFER CALL _cmake_coverage_validate_llvm_tests "${_discovery_directory}")
+
+    # Instrument all targets already configured inside the discovery scope.
+    _cmake_coverage_collect_targets("${_discovery_directory}" _scope_targets)
+    foreach(_target IN LISTS _scope_targets)
+        get_target_property(_type "${_target}" TYPE)
+        if(_type STREQUAL "INTERFACE_LIBRARY" OR _type STREQUAL "UTILITY")
+            continue()
+        endif()
+        target_compile_options("${_target}" PRIVATE
+            -fprofile-instr-generate -fcoverage-mapping)
+        if(_type MATCHES "^(EXECUTABLE|SHARED_LIBRARY|MODULE_LIBRARY)$")
+            target_link_options("${_target}" PRIVATE -fprofile-instr-generate)
         endif()
     endforeach()
-    if(_unregistered_tests)
-        message(FATAL_ERROR
-            "LLVM coverage tests must be registered with "
-            "cmake_coverage_register_test(): ${_unregistered_tests}"
-        )
-    endif()
-    if(NOT _registered_tests)
-        message(FATAL_ERROR
-            "No LLVM coverage tests were registered in the configured discovery scope."
-        )
-    endif()
 
     get_filename_component(_llvm_bin_dir "${CMAKE_CXX_COMPILER}" DIRECTORY)
     find_program(CMAKECOVERAGE_LLVM_PROFDATA

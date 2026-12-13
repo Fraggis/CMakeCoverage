@@ -53,6 +53,8 @@ endif()
 set(_selected_executables)
 set(_raw_profiles)
 foreach(_result_file IN LISTS _result_files)
+    get_filename_component(_result_name "${_result_file}" NAME)
+    string(REGEX REPLACE "\\.coverage\\.xml$" "" _test_name "${_result_name}")
     file(READ "${_result_file}" _junit_contents)
 
     set(_test_executable)

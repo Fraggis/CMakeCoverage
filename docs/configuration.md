@@ -1,7 +1,6 @@
 # Configuration
 
-This document describes the planned consumer configuration contract. Backend
-options will become available as their implementations are extracted.
+This document describes the current consumer configuration contract. The LLVM backend is extracted; MSVC extraction is still in progress.
 
 ## Add CMakeCoverage to a project
 
@@ -52,7 +51,7 @@ configuration error. AUTO does not silently substitute a different backend.
 ## Register LLVM coverage tests
 
 The LLVM backend needs an explicit association between each CTest test and the
-executable target it runs. Register each eligible test after enabling coverage:
+executable target it runs. Enable coverage first, then register each eligible test:
 
 ```cmake
 cmake_coverage_register_test(
@@ -98,7 +97,7 @@ Planned common settings include:
 | `CMAKECOVERAGE_TEST_DISCOVERY_ROOT` | Consumer source root | CMake directory scope for test discovery |
 | `CMAKECOVERAGE_TEST_RESULT_DIR` | Backend-managed build-tree path | Test result files |
 
-Planned LLVM settings:
+LLVM settings:
 
 - `CMAKECOVERAGE_LLVM_COV`
 - `CMAKECOVERAGE_LLVM_PROFDATA`
@@ -109,6 +108,4 @@ Planned MSVC settings:
 - `CMAKECOVERAGE_MSVC_CONSOLE`
 - `CMAKECOVERAGE_MSVC_OUTPUT`
 
-These backend options are provisional until extraction and fixture testing
-confirm their precise types, defaults, and behaviour. Avoid depending on them
-before the corresponding backend is implemented.
+The LLVM settings are available in the extracted backend. The MSVC settings remain provisional until that backend is extracted.

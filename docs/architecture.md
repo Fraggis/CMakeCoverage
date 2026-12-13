@@ -37,6 +37,8 @@ collection associates a CTest test with an executable to isolate profile data.
 The MSVC backend instruments eligible binaries and collects coverage around
 the CTest invocation, so it does not require the same registration.
 
+The LLVM backend instruments eligible targets in the configured CMake directory scope at configure time. It applies Clang source-based coverage compile and link options to targets already created in that scope. Call `cmake_coverage_enable()` after declaring those targets and tests.
+
 The common targets are:
 
 - `cmake_coverage_clean`: remove data from a previous coverage run.
