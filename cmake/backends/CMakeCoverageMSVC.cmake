@@ -102,7 +102,7 @@ function(_cmake_coverage_instrument_msvc_targets)
                 "${_package_dir}/MsvcNativeCoverage.targets"
             )
             set_property(TARGET "${_target}" PROPERTY
-                VS_GLOBAL_MsvcNativeCoverageConsole "${CMAKECOVERAGE_MSVC_CONSOLE}"
+                VS_GLOBAL_CMakeCoverageConsole "${CMAKECOVERAGE_MSVC_CONSOLE}"
             )
         else()
             # Preserve and chain an existing linker launcher.
