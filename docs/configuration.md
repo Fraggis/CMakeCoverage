@@ -34,6 +34,7 @@ the relevant targets and CTest tests have been declared:
 
 ```cmake
 set(CMAKECOVERAGE_BACKEND AUTO)
+# add_test() calls and coverage registrations go above this point.
 cmake_coverage_enable()
 ```
 
@@ -51,7 +52,7 @@ configuration error. AUTO does not silently substitute a different backend.
 ## Register LLVM coverage tests
 
 The LLVM backend needs an explicit association between each CTest test and the
-executable target it runs. Enable coverage first, then register each eligible test:
+executable target it runs. Register each eligible test before enabling coverage:
 
 ```cmake
 cmake_coverage_register_test(

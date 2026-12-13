@@ -136,7 +136,8 @@ function(_cmake_coverage_enable_llvm)
         )
     endif()
 
-    cmake_language(DEFER CALL _cmake_coverage_validate_llvm_tests "${_discovery_directory}")
+    _cmake_coverage_validate_llvm_tests("${_discovery_directory}")
+    get_property(_registered_tests GLOBAL PROPERTY _CMAKECOVERAGE_LLVM_REGISTERED_TESTS)
 
     # Instrument all targets already configured inside the discovery scope.
     _cmake_coverage_collect_targets("${_discovery_directory}" _scope_targets)

@@ -1,5 +1,9 @@
 include_guard(GLOBAL)
 
+# Load the LLVM registration helper so tests can be registered before
+# cmake_coverage_enable() performs backend setup.
+include("${CMAKE_CURRENT_LIST_DIR}/backends/CMakeCoverageLLVM.cmake")
+
 # CMakeCoverage requires CTest's JUnit output support, used by the coverage
 # runners to identify the tests executed in a coverage invocation.
 if(CMAKE_VERSION VERSION_LESS 3.21)
@@ -124,15 +128,8 @@ function(cmake_coverage_enable)
 endfunction()
 
 function(cmake_coverage_register_test)
-    get_property(_enabled GLOBAL PROPERTY _CMAKECOVERAGE_ENABLED)
-    if(NOT _enabled)
-        message(FATAL_ERROR
-            "Call cmake_coverage_enable() before cmake_coverage_register_test()."
-        )
-    endif()
-
     get_property(_backend GLOBAL PROPERTY _CMAKECOVERAGE_BACKEND)
-    if(NOT _backend STREQUAL "LLVM")
+    if(_backend AND NOT _backend STREQUAL "LLVM")
         message(FATAL_ERROR
             "cmake_coverage_register_test() is currently an LLVM-only capability; "
             "the MSVC backend collects coverage around the CTest invocation."
