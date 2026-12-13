@@ -69,6 +69,44 @@ backend modules. CTest remains the source of truth for test selection and
 execution. The package should not force consumers to recreate compiler-specific
 instrumentation setup.
 
+## Scope and change discipline
+
+Keep implementation changes tied to the problem being solved. A change should
+have a clear requirement, demonstrated defect, or necessary consequence of the
+chosen design.
+
+Before changing existing behavior:
+
+1. Identify the original requirement or defect.
+2. Trace the relevant behavior to its source and determine why it was added.
+3. Establish whether the proposed change actually affects the reported problem.
+4. Prefer the smallest complete change that addresses it.
+
+Do not add defensive validation, extra abstractions, compatibility paths,
+configuration options, fallback behavior, or test infrastructure merely because
+they might be useful. Add them only when a concrete requirement or demonstrated
+failure justifies their cost.
+
+Do not expand a task to fix adjacent or pre-existing behavior unless it blocks
+the requested outcome or the scope is explicitly agreed. In particular, keep
+CMakeCoverage's runner integration separate from CMake Tools' existing LCOV
+parsing and validation. Do not duplicate or strengthen parser validation in the
+runner unless evidence shows that the runner introduces a requirement the
+existing CMake Tools path does not already satisfy.
+
+Tests should demonstrate the behavior required by the change and protect
+relevant existing behavior. Avoid adding broad test frameworks or unrelated
+coverage solely to make a change appear more complete.
+
+Review the resulting diff from a maintainer's perspective. Every added
+condition, helper, setting, file, and test should be explainable in terms of the
+problem it solves. Prefer a focused, easy-to-review patch over speculative
+hardening or opportunistic cleanup.
+
+If a potentially useful improvement is outside the task, record it as a
+separate follow-up rather than implementing it opportunistically. Ask before
+broadening scope when the trade-off is material.
+
 ## Working rules
 
 - Record decisions as concise, actionable instructions or neutral project
