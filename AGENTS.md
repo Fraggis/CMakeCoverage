@@ -7,8 +7,7 @@ the repository's actual HEAD and working tree.
 ## Immediate project goal and priorities
 
 The immediate goal is to make CMakeCoverage publishable as a clear, working
-reference implementation for a CMake Tools coverage integration fix that the
-user intends to propose upstream.
+reference implementation for an upstream CMake Tools coverage-integration fix.
 
 Priorities, in order:
 
@@ -48,10 +47,9 @@ Priorities, in order:
 - Do not introduce unrelated refactors, broad compatibility work, or
   speculative workarounds for the known LLVM issue.
 
-The user is happy to build the required LLVM tools locally. Documentation is
-the chosen solution for both the LLVM prerequisite and the not-yet-submitted
-CMake Tools change. Keep the two separate: one is an LLVM PE/COFF binary-ID
-support prerequisite; the other is a CMake Tools integration change.
+Use documentation as the solution for both external prerequisites at this
+stage. The LLVM prerequisite concerns PE/COFF binary-ID support; the separate
+CMake Tools prerequisite concerns the extension's coverage-runner integration.
 
 ## Project purpose and architecture
 
@@ -73,6 +71,10 @@ instrumentation setup.
 
 ## Working rules
 
+- Record decisions as concise, actionable instructions or neutral project
+  context. Do not copy conversational comments, chat excerpts, or first-person
+  statements into this file. Translate them into durable guidance that explains
+  the required behavior and its rationale.
 - Work on the existing feature branch `design/common-api`, not `main`,
   unless the user explicitly changes that instruction.
 - Preserve the user's uncommitted local changes. Do not reset, clean, stage,
@@ -113,7 +115,7 @@ instrumentation setup.
 
 ### LLVM PE/COFF binary IDs
 
-The known LLVM issue is addressed by the user's upstream LLVM PR:
+The relevant upstream LLVM change is:
 
 - LLVM PR #250006: **[COFF] Add build ID support for PE images**
 - https://github.com/llvm/llvm-project/pull/250006
@@ -135,9 +137,8 @@ Do not distribute prebuilt LLVM tools as part of this project at this stage.
 ### CMake Tools integration change
 
 The current CMakeCoverage workflow also relies on a CMake Tools integration
-change that the user has not yet submitted as an upstream PR. This repository
-is intended to act as the concrete reference implementation for that proposed
-fix.
+change that has not yet been proposed upstream. This repository is being
+prepared as the concrete reference implementation for that change.
 
 Document the current integration requirement and any known limitation in the
 CMake Tools documentation/example setup. Be precise about what the current
@@ -156,9 +157,9 @@ results are sufficient for the present milestone.
   immediate goal once the reference implementation and documentation are
   ready).
 - Working branch: `design/common-api`.
-- Latest known HEAD:
-  `84560fe421ee6943068ff376b85c8f9c96cf4f1a`
-- Latest known commit message: `docs: add agent handoff and project status`.
+- Latest known HEAD before this instruction-file revision:
+  `84560fe421ee6943068ff376b85c8f9c96cf4f1a`.
+- Recheck the branch head after this documentation update.
 
 Check the actual remote and local HEAD before continuing; this snapshot may
 become stale.
@@ -204,7 +205,7 @@ Successful steps:
    unsupported `${buildDirectory}` substitution issue is resolved.
 6. The post-run target `cmake_coverage_report` was invoked.
 
-The report failed during `llvm-cov export` with:
+The report failed during `llvm-cov export` with the following diagnostic:
 
 ```
 error: failed to load coverage:
