@@ -103,6 +103,9 @@ instrumentation setup.
   `D:/Development/Programming/Projects/LLVM/llvm-project/build-msvc-debug/`.
 - The local LLVM build's tools are under its `bin` directory, including
   `clang-cl.exe`, `llvm-cov.exe`, and `llvm-profdata.exe`.
+- The example's `llvm-ninja` preset now reads `LLVM_BUILD_DIR` from the
+  environment and selects all three executables from that one build. The
+  variable should point to the LLVM build root, not its `bin` directory.
 - This path was found in the CppRefresh `CMakePresets.json` preset
   `llvm-clang-cl-coverage-debug`. Treat it as user-local context only; never
   hardcode it into CMakeCoverage.
@@ -157,9 +160,8 @@ results are sufficient for the present milestone.
   immediate goal once the reference implementation and documentation are
   ready).
 - Working branch: `design/common-api`.
-- Latest known HEAD before this instruction-file revision:
-  `84560fe421ee6943068ff376b85c8f9c96cf4f1a`.
-- Recheck the branch head after this documentation update.
+- Recent commits on this branch include the local LLVM preset and documentation
+  updates (`7291065`, `6940d39`, `5fede45`). Recheck the actual branch head.
 
 Check the actual remote and local HEAD before continuing; this snapshot may
 become stale.
@@ -242,8 +244,10 @@ integration.
 
 1. Read this file and inspect actual branch HEAD and working-tree state.
 2. Review the current example, presets, runner, README, and configuration docs.
-3. Add concise, actionable documentation for building/using LLVM with PR
-   #250006 on Windows. Do not hardcode the user's local absolute path.
+3. The example preset and documentation now select `clang-cl`, `llvm-cov`,
+   and `llvm-profdata` from the same `LLVM_BUILD_DIR`. Have the user configure
+   that environment variable to their local build and rerun from a fresh
+   CMake build directory (the compiler path is cached).
 4. Document the CMake Tools integration dependency as a proposed/unsubmitted
    upstream change, with a reproducible description of the current reference
    workflow. Inspect the actual CMake Tools extension source before describing
