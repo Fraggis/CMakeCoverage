@@ -2,7 +2,7 @@
 
 A reusable CMake and CTest coverage package for projects using either LLVM source-based coverage or Microsoft native code coverage.
 
-> **Project status:** Initial architecture and repository scaffold. The coverage backends have not yet been extracted or implemented in this repository.
+> **Project status:** Common API and backend-selection foundation. The LLVM and MSVC backend implementations are not yet extracted.
 
 ## Goals
 
@@ -13,51 +13,53 @@ A reusable CMake and CTest coverage package for projects using either LLVM sourc
 - Optional integration with CMake Tools in VS Code; core functionality must also work from the command line and CI.
 - No requirement for consumers to recreate compiler instrumentation, linker integration, or collector setup.
 
-## Intended consumer interface
+## Consumer interface
 
-The intended interface is:
+The package API is:
 
 ```cmake
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/path/to/CMakeCoverage/cmake")
 include(CMakeCoverage)
-
-set(CMAKE_COVERAGE_BACKEND AUTO) # AUTO, LLVM, or MSVC
 cmake_coverage_enable()
 ```
 
-The exact options and lifecycle will be finalized as the existing implementations are extracted and tested.
+Select the backend with `CMAKECOVERAGE_BACKEND`:
+
+- `AUTO`: MSVC for the Microsoft compiler, LLVM for Clang.
+- `LLVM`: explicitly require Clang.
+- `MSVC`: explicitly require the Microsoft compiler.
+
+The common targets are `cmake_coverage_clean` and
+`cmake_coverage_report`. LLVM additionally provides
+`cmake_coverage_register_test(NAME ... TARGET ...)` to associate CTest tests
+with executable targets.
+
+See [Configuration](docs/configuration.md) and [Architecture](docs/architecture.md).
 
 ## Planned backends
 
-- **LLVM:** Clang/clang-cl source-based coverage, per-test profile collection, profile merging, LCOV export, and HTML reports.
+- **LLVM:** Clang source-based coverage, per-test profile collection, profile merging, LCOV export, and HTML reports.
 - **MSVC:** Microsoft native code coverage collection and report generation.
 
-The backends will share the public API and common integration layer, but will not be forced into a single implementation.
+The backends share the public API and common integration layer, but retain
+separate implementations.
 
-## Planned repository layout
+## Repository layout
 
 ```text
 CMakeCoverage/
 ├── cmake/
 │   ├── CMakeCoverage.cmake
-│   ├── backends/
-│   │   ├── llvm/
-│   │   └── msvc/
-│   └── scripts/
+│   ├── CMakeCoverageCommon.cmake
+│   └── backends/
 ├── docs/
-│   └── architecture.md
+│   ├── architecture.md
+│   └── configuration.md
 ├── tests/
-│   ├── fixtures/
-│   ├── llvm/
-│   └── msvc/
-├── CMakeLists.txt
-└── README.md
+└── CMakeLists.txt
 ```
-
-## Current status
-
-The first step is to define the shared API and backend-selection rules, then extract each backend from the existing CppRefresh implementation. The package will not be considered ready until both backends have been validated in independent consumer projects.
 
 ## Requirements
 
-The package is designed for CMake projects that use CTest. Backend-specific compiler and Microsoft coverage tooling requirements will be documented with each backend.
+The initial minimum CMake version is 3.21. Compiler, generator, configuration,
+and external-tool requirements are backend-specific and will be documented
+with each backend.
