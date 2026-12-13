@@ -17,10 +17,16 @@ FetchContent_Declare(
 )
 
 FetchContent_MakeAvailable(CMakeCoverage)
+
+# FetchContent exposes this source directory for the declared dependency.
+list(APPEND CMAKE_MODULE_PATH "${cmakecoverage_SOURCE_DIR}/cmake")
+include(CMakeCoverage)
 ```
 
-The package is also intended to support vendoring and adding its `cmake/`
-directory to `CMAKE_MODULE_PATH`.
+The package's root CMakeLists.txt is safe to add as a subdirectory; it only
+calls `project()` and includes CTest when configured as the top-level project.
+The package is also intended to support vendoring and package-manager
+integration.
 
 ## Enable coverage
 
