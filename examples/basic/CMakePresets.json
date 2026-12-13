@@ -12,9 +12,11 @@
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/out/build/llvm-ninja",
       "cacheVariables": {
-        "CMAKE_CXX_COMPILER": "clang-cl",
+        "CMAKE_CXX_COMPILER": "$env{LLVM_BUILD_DIR}/bin/clang-cl.exe",
         "CMAKECOVERAGE_BACKEND": "LLVM",
-        "CMAKECOVERAGE_TEST_DISCOVERY_ROOT": "${sourceDir}"
+        "CMAKECOVERAGE_TEST_DISCOVERY_ROOT": "${sourceDir}",
+        "CMAKECOVERAGE_LLVM_COV": "$env{LLVM_BUILD_DIR}/bin/llvm-cov.exe",
+        "CMAKECOVERAGE_LLVM_PROFDATA": "$env{LLVM_BUILD_DIR}/bin/llvm-profdata.exe"
       }
     },
     {
