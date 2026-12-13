@@ -1,0 +1,15 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Target Name="CMakeCoverageCheckConfiguration" BeforeTargets="Link">
+    <Error Condition="'$(Configuration)' != 'Debug'"
+           Text="CMakeCoverage MSVC coverage supports Debug builds only." />
+  </Target>
+  <Target Name="CMakeCoverageInstrument" AfterTargets="PostBuildEvent"
+          Inputs="$(TargetPath)" Outputs="$(IntDir)CMakeCoverage.stamp">
+    <Exec Command="&quot;$(CMakeCoverageConsole)&quot; instrument --nologo &quot;$(TargetPath)&quot;" />
+    <Touch Files="$(IntDir)CMakeCoverage.stamp" AlwaysCreate="true" />
+    <OnError ExecuteTargets="CMakeCoverageRemoveFailedImage" />
+  </Target>
+  <Target Name="CMakeCoverageRemoveFailedImage">
+    <Delete Files="$(TargetPath)" />
+  </Target>
+</Project>
