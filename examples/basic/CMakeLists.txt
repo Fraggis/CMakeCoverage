@@ -2,17 +2,12 @@ cmake_minimum_required(VERSION 3.21)
 
 project(CMakeCoverageBasicExample LANGUAGES CXX)
 
-# Keep the standard BUILD_TESTING switch without importing CTest's optional
-# dashboard targets (Experimental, Continuous, Nightly, etc.). The project
-# only needs CTest registration and test discovery.
 option(BUILD_TESTING "Build the example tests" ON)
 if(NOT BUILD_TESTING)
     message(FATAL_ERROR "The basic coverage example requires BUILD_TESTING=ON.")
 endif()
 enable_testing()
 
-# Use the package directly from this checkout. Consumers can replace this
-# path with their FetchContent or installed package location.
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/../../cmake")
 include(CMakeCoverage)
 
@@ -31,10 +26,9 @@ add_executable(text_tests tests/text_tests.cpp)
 target_link_libraries(text_tests PRIVATE example_library)
 add_test(NAME example.text COMMAND text_tests)
 
-# LLVM needs each CTest test associated with its executable. The registration
-# API is harmless for MSVC only once that backend's common contract supports it;
-# for now, keep the current extracted LLVM path explicit.
-if(NOT CMAKECOVERAGE_BACKEND STREQUAL "MSVC")
+# LLVM needs each CTest test associated with its executable. MSVC collects
+# coverage from all instrumented binaries executed by the CTest invocation.
+if(NOT CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     cmake_coverage_register_test(NAME example.math TARGET math_tests)
     cmake_coverage_register_test(NAME example.text TARGET text_tests)
 endif()
