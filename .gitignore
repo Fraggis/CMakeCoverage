@@ -1,0 +1,23 @@
+# CMake build trees
+/build/
+/cmake-build-*/
+/out/
+
+# Coverage output
+/coverage/
+/coverage-*/
+/*.coverage.xml
+*.profraw
+*.profdata
+*.info
+
+# IDE and editor
+/.vs/
+/.vscode/
+.idea/
+
+# Temporary files
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
