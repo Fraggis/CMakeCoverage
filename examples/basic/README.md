@@ -18,28 +18,26 @@ coverage data.
 - For MSVC: Visual Studio C++ Build Tools and the Microsoft Code Coverage
   collector supported by the extracted MSVC backend
 
-The LLVM preset expects `LLVM_BUILD_DIR` to point to the root of one LLVM
-build. It explicitly selects `bin/clang-cl.exe`, `bin/llvm-profdata.exe`,
-and `bin/llvm-cov.exe` from that same directory. Set it before launching
-VS Code; for example, from PowerShell:
+The portable `llvm-ninja` preset uses the compiler and coverage tools found
+through the normal CMake/tool environment. To use a particular local LLVM
+build, install the `CMakeCoverage` user configuration from
+[DeveloperEnvironment.Configurations](https://github.com/Fraggis/DeveloperEnvironment.Configurations).
+It adds an untracked `CMakeUserPresets.json` with the `llvm-ninja-local` preset,
+which inherits the tracked preset and overrides the compiler, `llvm-cov`, and
+`llvm-profdata` with paths from that local build. The checked-in configuration
+package currently targets the maintainer's local LLVM build; edit the paths in
+your installed user preset to match your own installation. Keep those paths
+out of the tracked project preset.
 
-```powershell
-[Environment]::SetEnvironmentVariable(
-    "LLVM_BUILD_DIR",
-    "D:\\path\\to\\llvm-project\\build",
-    "User"
-)
-```
-
-Restart VS Code after setting the user environment variable. Do not mix tools
-from different LLVM installations. For MSVC, open VS Code from a Visual Studio
+Restart VS Code after installing the configuration so CMake Tools discovers
+the user preset. Do not mix tools from different LLVM installations. For MSVC, open VS Code from a Visual Studio
 Developer PowerShell so `cl.exe` is on PATH.
 
 ## Open in VS Code
 
 1. Open the **CMakeCoverage repository root** in VS Code.
 2. Install the recommended extensions when prompted.
-3. Select **LLVM coverage (Ninja)** from the CMake preset selector.
+3. Select **LLVM coverage (Ninja, local LLVM)** after installing the user configuration, or **LLVM coverage (Ninja)** for a normal PATH-based setup.
 4. Configure and build using the CMake Tools status-bar actions.
 5. Run the tests from the CMake Tools test view.
 6. Generate the report using **Terminal → Run Task → Coverage: generate report**.
@@ -63,9 +61,9 @@ cmake --build out/build/llvm-ninja --target cmake_coverage_report
 
 ## Notes
 
-- The LLVM preset uses the explicit local toolchain selected by
-  `LLVM_BUILD_DIR`; the MSVC preset resolves `cl.exe` from the environment.
-  Neither preset hardcodes a machine-specific installation path.
+- The tracked LLVM preset remains machine-independent. The user preset supplied
+  by DeveloperEnvironment.Configurations contains machine-specific tool paths.
+  The MSVC preset resolves `cl.exe` from the environment.
 - The package is referenced directly from this repository using a relative
   module path. This keeps the example useful before the package is installed
   or published.
