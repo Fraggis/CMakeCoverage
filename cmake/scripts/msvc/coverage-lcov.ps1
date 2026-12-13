@@ -22,7 +22,7 @@ foreach ($class in $document.SelectNodes('/coverage/packages/package/classes/cla
     foreach ($method in $class.SelectNodes('methods/method')) {
         $entry = $method.SelectNodes('lines/line') | Where-Object { [int]$_.GetAttribute('number') -gt 0 } | Sort-Object { [int]$_.GetAttribute('number') } | Select-Object -First 1
         if (-not $entry) { continue }
-        $name = if ($scope) { "\${scope}::$($method.GetAttribute('name'))" } else { $method.GetAttribute('name') }
+        $name = if ($scope) { "${scope}::$($method.GetAttribute('name'))" } else { $method.GetAttribute('name') }
         $number = [int]$entry.GetAttribute('number')
         $hits = [long]$entry.GetAttribute('hits')
         if ($file.functions.Contains($name)) {
