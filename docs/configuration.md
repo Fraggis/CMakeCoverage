@@ -52,32 +52,23 @@ configuration error. AUTO does not silently substitute a different backend.
 ## Select the LLVM toolchain on Windows
 
 The LLVM compiler and coverage utilities must come from the same LLVM build.
-This is particularly important for Windows PE/COFF coverage: the LLVM build
-must include PE image binary-ID support (see
-[LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006)).
+For Windows PE/COFF coverage, that build must also include PE image binary-ID
+support from [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006).
 
-Set the `LLVM_BUILD_DIR` environment variable to the root of that LLVM build.
-The example's `llvm-ninja` preset uses the following executables from its
-`bin` directory:
+Keep machine-specific tool paths out of the tracked `CMakePresets.json`.
+The recommended setup is to install a user configuration from
+[DeveloperEnvironment.Configurations](https://github.com/Fraggis/DeveloperEnvironment.Configurations).
+Its `CMakeCoverage` package deploys `examples/basic/CMakeUserPresets.json`,
+which defines `llvm-ninja-local` and inherits from the tracked `llvm-ninja`
+preset. The user preset sets `CMAKE_CXX_COMPILER`, `CMAKECOVERAGE_LLVM_COV`,
+and `CMAKECOVERAGE_LLVM_PROFDATA` to executables from one local LLVM build.
 
-- `clang-cl.exe` as `CMAKE_CXX_COMPILER`
-- `llvm-cov.exe` as `CMAKECOVERAGE_LLVM_COV`
-- `llvm-profdata.exe` as `CMAKECOVERAGE_LLVM_PROFDATA`
-
-For example, in PowerShell:
-
-```powershell
-[Environment]::SetEnvironmentVariable(
-    "LLVM_BUILD_DIR",
-    "D:\\path\\to\\llvm-project\\build",
-    "User"
-)
-```
-
-Restart VS Code after setting a user-level environment variable so the
-extension inherits it, then select or reconfigure the `llvm-ninja` preset.
-Do not mix a compiler from one LLVM installation with coverage tools from
-another. The preset intentionally does not contain a machine-specific path.
+The configuration package currently contains maintainer-local paths. Adjust
+the installed user preset when using a different LLVM installation. Because
+`CMakeUserPresets.json` is user-specific and untracked, these changes remain
+outside the CMakeCoverage project history. Restart VS Code after installing
+or editing the user preset so CMake Tools reloads the preset list. Do not mix
+a compiler from one LLVM installation with coverage tools from another.
 
 ## Register LLVM coverage tests
 
