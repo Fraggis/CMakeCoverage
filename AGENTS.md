@@ -1,28 +1,80 @@
-# Agent instructions and continuation status
+# Agent instructions and project status
 
-This file is the handoff point for future ChatGPT/agent sessions working on
-CMakeCoverage. Read it before making changes, then inspect the current branch
-and source files; this status is a snapshot, not a substitute for checking HEAD.
+Read this file before continuing work. Then inspect the current branch and
+relevant source files; this status is a snapshot, not a substitute for checking
+the repository's actual HEAD and working tree.
 
-## Project purpose
+## Immediate project goal and priorities
+
+The immediate goal is to make CMakeCoverage publishable as a clear, working
+reference implementation for a CMake Tools coverage integration fix that the
+user intends to propose upstream.
+
+Priorities, in order:
+
+1. **Keep the current working example understandable and reproducible.**
+   Resolve the known LLVM toolchain prerequisite, document it precisely, and
+   ensure the existing coverage workflow can be demonstrated.
+2. **Document external prerequisites and integration limitations.**
+   The LLVM PE/COFF binary-ID support is not yet available in the user's
+   currently used toolchain unless they build LLVM with the relevant upstream
+   change. The required CMake Tools change has not yet been proposed as a PR.
+   Document both facts and the steps needed to reproduce/use the reference
+   implementation. Do not hide these dependencies or imply they are already
+   upstream.
+3. **Prepare the repository for publication as a useful reference.**
+   Keep the public API, example, runner behavior, architecture, and setup
+   instructions coherent enough that the repository can be inspected and used
+   when preparing the CMake Tools PR. Prefer focused changes that improve
+   clarity, correctness, and reproducibility.
+4. **Continue the package extraction in focused increments.**
+   Preserve the agreed common API and separate LLVM/MSVC backend design.
+   Do not expand scope just to make the repository look feature-complete before
+   the reference implementation is useful.
+
+### Explicitly out of scope for now
+
+- Do **not** set up GitHub Actions, CI pipelines, build matrices, release
+  automation, or artifact publishing. The user does not want to spend time on
+  CI infrastructure at this stage.
+- Do **not** build or distribute convenience LLVM binaries, checked-in tool
+  bundles, or downloadable LLVM artifacts. Document how a developer can build
+  LLVM with the required change and point to the upstream PR instead.
+- Do **not** spend time designing a long-term binary distribution or
+  toolchain-management strategy.
+- Do **not** start or submit the CMake Tools PR unless the user explicitly asks.
+  The purpose of this repository work is to provide a concrete reference for
+  that future PR.
+- Do not introduce unrelated refactors, broad compatibility work, or
+  speculative workarounds for the known LLVM issue.
+
+The user is happy to build the required LLVM tools locally. Documentation is
+the chosen solution for both the LLVM prerequisite and the not-yet-submitted
+CMake Tools change. Keep the two separate: one is an LLVM PE/COFF binary-ID
+support prerequisite; the other is a CMake Tools integration change.
+
+## Project purpose and architecture
 
 CMakeCoverage is a CMake/CTest coverage integration package for C++ projects.
 The intended design is one public CMake API with two independent compiler
 backends:
 
-- LLVM/Clang coverage.
+- LLVM/Clang source-based coverage.
 - MSVC native coverage.
 
 It is deliberately CMake/CTest-centric, not a general-purpose coverage
-framework. CMake Tools integration is optional; command-line and CI workflows
-must remain usable without VS Code.
+framework. CMake Tools integration is optional; command-line workflows must
+remain usable without VS Code.
 
-The repository is currently private and under active development. The public
-API and configuration are not stable.
+Keep compiler-specific instrumentation and collection logic in separate
+backend modules. CTest remains the source of truth for test selection and
+execution. The package should not force consumers to recreate compiler-specific
+instrumentation setup.
 
 ## Working rules
 
-- Work on the existing feature branch `design/common-api`, not `main`.
+- Work on the existing feature branch `design/common-api`, not `main`,
+  unless the user explicitly changes that instruction.
 - Preserve the user's uncommitted local changes. Do not reset, clean, stage,
   commit, or push local changes unless explicitly asked.
 - Do not claim tests pass unless they were actually run.
@@ -30,50 +82,100 @@ API and configuration are not stable.
   Windows/Visual Studio/Clang toolchain. The user runs local validation and
   supplies logs.
 - Inspect actual source and diffs before accepting agent summaries.
-- Keep LLVM and MSVC implementations as separate backends. Avoid merging
-  compiler-specific lifecycle logic into a monolithic implementation.
-- CTest is the source of truth for test discovery and execution.
-- Do not remove validation checks merely to make a report succeed.
 - Keep consumer configuration generic and build-tree paths configurable.
-- Do not introduce project-specific assumptions into reusable package code.
+- Do not put the user's machine-specific paths into tracked package files,
+  presets, or documentation as if they were portable defaults. They may be
+  shown only as clearly labelled examples from the user's environment.
+- Do not remove validation checks merely to make a report succeed.
 - No staging/committing/pushing to `main` without explicit authorization.
 
 ## User's environment
 
 - Windows 11.
-- Repository local path: `D:\Development\Programming\Projects\CMakeCoverage`.
+- CMakeCoverage local path:
+  `D:\Development\Programming\Projects\CMakeCoverage`.
 - VS Code Insiders with CMake Tools.
-- CMake executable: `C:\Program Files\CMake\bin\cmake.exe`.
-- LLVM tools are from the Visual Studio Insiders installation:
-  `C:\Program Files\Microsoft Visual Studio\18\Insiders\VC\Tools\Llvm\x64\bin\llvm-profdata.exe`
-  and corresponding `llvm-cov.exe`.
-- The example is configured with Ninja and the `llvm-ninja` preset.
+- CMake executable:
+  `C:\Program Files\CMake\bin\cmake.exe`.
+- A local LLVM source checkout/build exists at:
+  `D:/Development/Programming/Projects/LLVM/llvm-project/build-msvc-debug/`.
+- The local LLVM build's tools are under its `bin` directory, including
+  `clang-cl.exe`, `llvm-cov.exe`, and `llvm-profdata.exe`.
+- This path was found in the CppRefresh `CMakePresets.json` preset
+  `llvm-clang-cl-coverage-debug`. Treat it as user-local context only; never
+  hardcode it into CMakeCoverage.
+- The user is using Ninja for the CMakeCoverage LLVM example.
 - The user has synced the feature branch locally and opens the repository root
   in VS Code. Root `.vscode/settings.json` points CMake Tools at
   `examples/basic`.
 
+## External prerequisites that must be documented
+
+### LLVM PE/COFF binary IDs
+
+The known LLVM issue is addressed by the user's upstream LLVM PR:
+
+- LLVM PR #250006: **[COFF] Add build ID support for PE images**
+- https://github.com/llvm/llvm-project/pull/250006
+
+The missing binary ID error from `llvm-cov export` is the Windows PE/COFF
+binary-ID support gap addressed by this PR. The patch extracts the raw 16-byte
+RSDS GUID from the PE image and exposes it as the binary ID; it intentionally
+does not include the PDB age or path.
+
+Until this support is available in a released/installed LLVM toolchain, a
+developer testing this Windows workflow needs LLVM built from source with the
+PR's change applied. The user's local build is at the path above. Document the
+upstream PR and build prerequisite; do not prescribe generic profile-ID
+diagnostics or invent a minimum LLVM release number. Check the PR's current
+state before making claims about whether it has merged or shipped.
+
+Do not distribute prebuilt LLVM tools as part of this project at this stage.
+
+### CMake Tools integration change
+
+The current CMakeCoverage workflow also relies on a CMake Tools integration
+change that the user has not yet submitted as an upstream PR. This repository
+is intended to act as the concrete reference implementation for that proposed
+fix.
+
+Document the current integration requirement and any known limitation in the
+CMake Tools documentation/example setup. Be precise about what the current
+extension supports and what the proposed change would enable; inspect the
+actual extension implementation/source when describing behavior. Do not claim
+the change is upstream or available in a released extension. Do not start the
+PR automatically.
+
+Do not create a CI project or release automation to validate or distribute
+this integration. A clear manual reproduction path and recorded local test
+results are sufficient for the present milestone.
+
 ## Branch and latest known state
 
-- Repository: `Fraggis/CMakeCoverage` (private).
-- Branch: `design/common-api`.
-- Latest known HEAD at handoff:
-  `f7f6e07932b077beba1c8390fba7342ab30d8803`
-- Latest commit message: `fix: use supported CMake Tools test name substitution`.
-- User's local checkout may be behind this HEAD; check before continuing.
+- Repository: `Fraggis/CMakeCoverage` (currently private; publication is the
+  immediate goal once the reference implementation and documentation are
+  ready).
+- Working branch: `design/common-api`.
+- Latest known HEAD:
+  `84560fe421ee6943068ff376b85c8f9c96cf4f1a`
+- Latest known commit message: `docs: add agent handoff and project status`.
+
+Check the actual remote and local HEAD before continuing; this snapshot may
+become stale.
 
 The branch contains initial package scaffolding, architecture/configuration
 docs, the extracted LLVM implementation, a basic consumer example, root-level
 VS Code configuration, and a partially implemented CMake Tools coverage
-runner. The MSVC backend has not yet been extracted, despite the intended
-architecture and an example MSVC preset.
+runner. The MSVC backend extraction is not yet complete.
 
 ## Current implementation / workflow
 
-- Public entry point: `include(CMakeCoverage)` (via `cmake/CMakeCoverage.cmake`).
+- Public entry point: `include(CMakeCoverage)` via
+  `cmake/CMakeCoverage.cmake`.
 - Main API currently includes `cmake_coverage_enable()` and the LLVM test
   registration helper `cmake_coverage_register_test(...)`.
-- Backend selection uses the `CMAKECOVERAGE_BACKEND` cache variable with
-  `AUTO`, `LLVM`, and `MSVC`.
+- Backend selection uses `CMAKECOVERAGE_BACKEND` with `AUTO`, `LLVM`, and
+  `MSVC`.
 - Common targets currently include `cmake_coverage_clean` and
   `cmake_coverage_report`.
 - LLVM backend implementation lives under `cmake/backends/` and
@@ -83,7 +185,7 @@ architecture and an example MSVC preset.
 - Example source and presets are in `examples/basic/`.
 - The example intentionally uses `enable_testing()` rather than
   `include(CTest)` to avoid CTest dashboard targets cluttering the CMake
-  Tools target list. This still supports CTest registration and execution.
+  Tools target list.
 - The example has two registered tests: `example.math` and `example.text`.
 - Build output is ignored via the repository `.gitignore` rule for nested
   `out/` directories.
@@ -93,18 +195,16 @@ architecture and an example MSVC preset.
 The user ran the VS Code CMake Tools coverage workflow.
 
 Successful steps:
+
 1. CMake Tools built `math_tests` and `text_tests`.
 2. The pre-run target `cmake_coverage_clean` completed.
 3. CMake Tools invoked the package runner for each test separately.
-4. Both tests passed:
-   - `example.math`
-   - `example.text`
-5. CTest wrote JUnit result files to relative paths under
-   `coverage/results/`; the earlier invalid `${buildDirectory}` variable
-   issue is resolved.
+4. Both tests passed: `example.math` and `example.text`.
+5. CTest wrote JUnit result files under `coverage/results/`; the earlier
+   unsupported `${buildDirectory}` substitution issue is resolved.
 6. The post-run target `cmake_coverage_report` was invoked.
 
-The report then failed during `llvm-cov export` with:
+The report failed during `llvm-cov export` with:
 
 ```
 error: failed to load coverage:
@@ -113,79 +213,50 @@ Missing binary ID: 36cdf243f4a1545e4c4c44205044422e
 error: could not load coverage information
 ```
 
-This is the current blocking issue. The profile merge completed and
-`llvm-cov` was reached; do not conflate this with the earlier JUnit result
-problem, which is fixed.
+This failure is understood and corresponds to the PE/COFF binary-ID support
+described in LLVM PR #250006. Do not restart generic diagnostics. The next
+technical validation should use LLVM built with that change, then rerun the
+existing workflow and record the result.
 
-## Important user correction about the current blocker
+## CMake Tools / runner details to retain
 
-The user explicitly said:
-
-> We know what this is since we have a PR for this in the LLVM project.
-
-Therefore, do **not** ask the user to run generic diagnostic commands for
-profile IDs, tool versions, or profile files as the first response. The user
-expects us to identify the known LLVM issue/PR and understand its status.
-
-The previous assistant attempted GitHub PR/issue searches using overly narrow
-queries such as `"Missing binary ID" repo:llvm/llvm-project` and
-`"binary ID" llvm-cov repo:llvm/llvm-project is:pr`, which returned no useful
-result. That does not establish that no PR exists.
-
-### Next task: identify the LLVM PR
-
-1. Search the LLVM project broadly for the known Windows/COFF/PE coverage
-   binary-ID issue. Try terminology and code-path variants, not only the exact
-   error text. Relevant terms may include `llvm-cov`, `llvm-profdata`,
-   `binary ID`, `binary-id`, `COFF`, `PE/COFF`, Windows, profile
-   instrumentation, and coverage mapping.
-2. Inspect candidate PR descriptions, discussion, patches, and merge status.
-   Verify the issue actually explains this exact missing-binary-ID failure
-   before concluding it is the one the user means.
-3. Compare the user's toolchain version (Visual Studio 18 Insiders LLVM tools)
-   with the PR's fix and LLVM release/commit status.
-4. If the fix is already in a newer LLVM build, determine whether the user
-   needs a newer toolchain or whether the current VS-bundled tools contain it.
-   Do not assume version numbers without evidence.
-5. If the PR is not discoverable, ask the user for its URL/number rather than
-   continuing with unrelated diagnostics.
-6. Once identified, decide whether CMakeCoverage should document a minimum
-   LLVM version, detect the affected toolchain, or simply leave the issue to
-   the LLVM toolchain. Do not add a workaround until the PR's scope and
-   semantics are understood.
-
-## CMake Tools / runner caveats to revisit
-
-The log showed CMake Tools invoking CTest once per test with a filter, e.g.:
+The log showed CMake Tools invoking CTest once per test with a filter, for
+example:
 
 ```
 ctest.exe -T test --output-on-failure --output-on-failure
-  --output-junit coverage/results/example.math.coverage.xml -R ^example\.m
+  --output-junit coverage/results/example.math.coverage.xml -R ^example\\.m
 ```
 
-The duplicate `--output-on-failure` is harmless but indicates the option is
-set in more than one place. Inspect the preset and VS Code settings to remove
-redundancy if appropriate.
+Both tests passed and the JUnit output paths were expanded correctly. The
+duplicate `--output-on-failure` appears to come from more than one
+configuration point; remove redundancy only after confirming the relevant
+CTest args source.
 
-The prior settings change replaced unsupported `${buildDirectory}` with the
-relative JUnit output path `coverage/results/${testName}.coverage.xml`.
-CMake Tools expanded `${testName}` correctly. Its working directory was the
-build directory, and the clean target created the results directory.
+The report error happens after JUnit processing. Do not regress the working
+runner/result-file path behavior while documenting or refining CMake Tools
+integration.
 
-The report error now occurs after JUnit processing. The current next step is
-the LLVM PR, not more CMake Tools path debugging.
+## Immediate next steps
 
-## Suggested continuation sequence
-
-1. Read this file and inspect the latest branch HEAD.
-2. Identify and verify the LLVM PR described by the user.
-3. Explain whether it affects this toolchain and what the correct next action is.
-4. After the LLVM issue is resolved or understood, rerun the report workflow.
-5. Only then continue the package extraction: finish and independently test the
-   MSVC backend, tighten the common API contract, review CMake Tools runner
-   semantics, add regression coverage, and update docs.
-6. Keep CppRefresh as the known-good reference consumer until both backends
-   and the standalone example have been validated.
+1. Read this file and inspect actual branch HEAD and working-tree state.
+2. Review the current example, presets, runner, README, and configuration docs.
+3. Add concise, actionable documentation for building/using LLVM with PR
+   #250006 on Windows. Do not hardcode the user's local absolute path.
+4. Document the CMake Tools integration dependency as a proposed/unsubmitted
+   upstream change, with a reproducible description of the current reference
+   workflow. Inspect the actual CMake Tools extension source before describing
+   unsupported or newly required behavior.
+5. Have the user run the existing example with their local LLVM build and
+   record the outcome. Do not ask them to repeat diagnostics already resolved.
+6. Make only the focused fixes needed to make the reference implementation
+   accurate, reproducible, and ready for publication.
+7. Review licensing and ensure the repository has a suitable license before
+   making it public. Do not assume a license.
+8. Publish readiness is the milestone. CI, automated release workflows, and
+   convenience LLVM binaries are explicitly deferred.
+9. After publication/reference readiness, continue the MSVC backend extraction
+   and broader package validation as separately scoped work.
 
 ## Architecture decisions already agreed
 
@@ -199,11 +270,8 @@ the LLVM PR, not more CMake Tools path debugging.
 - MSVC backend owns native instrumentation, Visual Studio targets hook,
   Ninja linker launcher, Microsoft collector and report generation.
 - CTest remains the source of truth.
-- CMake Tools support is optional; CLI and CI use must work without VS Code.
+- CMake Tools support is optional; CLI workflows must work without VS Code.
 - Test discovery scope is configurable; report inputs must be limited to
   registered/in-scope tests that actually ran.
-- The package should not force consumers to recreate compiler-specific
-  instrumentation setup.
-- The repository remains private until both backends are extracted, CppRefresh
-  consumes the package, and docs/examples/license are ready.
-
+- Common report target means reports supported by the selected backend, not
+  identical report formats or metrics.
