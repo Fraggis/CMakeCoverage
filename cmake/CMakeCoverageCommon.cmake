@@ -16,9 +16,10 @@ function(_cmake_coverage_detect_compiler output_variable)
         endif()
     endforeach()
 
-    if("MSVC" IN_LIST _compiler_ids)
+    list(REMOVE_DUPLICATES _compiler_ids)
+    if(_compiler_ids STREQUAL "MSVC")
         set(_backend MSVC)
-    elseif("Clang" IN_LIST _compiler_ids)
+    elseif(_compiler_ids STREQUAL "Clang")
         set(_backend LLVM)
     else()
         message(FATAL_ERROR
@@ -69,26 +70,25 @@ function(cmake_coverage_enable)
         endif()
     endforeach()
 
-    if(_backend STREQUAL "LLVM" AND NOT "Clang" IN_LIST _compiler_ids)
+    list(REMOVE_DUPLICATES _compiler_ids)
+    if(_backend STREQUAL "LLVM" AND NOT _compiler_ids STREQUAL "Clang")
         message(FATAL_ERROR
-            "The LLVM coverage backend requires Clang for at least one enabled "
-            "language. Detected compiler IDs: ${_compiler_ids}."
+            "The LLVM coverage backend requires Clang for every enabled language. "
+            "Detected compiler IDs: ${_compiler_ids}."
         )
-    elseif(_backend STREQUAL "MSVC" AND NOT "MSVC" IN_LIST _compiler_ids)
+    elseif(_backend STREQUAL "MSVC" AND NOT _compiler_ids STREQUAL "MSVC")
         message(FATAL_ERROR
             "The MSVC coverage backend requires the Microsoft compiler (cl.exe) "
-            "for at least one enabled language. Detected compiler IDs: ${_compiler_ids}."
+            "for every enabled language. Detected compiler IDs: ${_compiler_ids}."
         )
     endif()
 
     if(_backend STREQUAL "LLVM")
         set(_backend_module "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/backends/CMakeCoverageLLVM.cmake")
         set(_backend_enable_function _cmake_coverage_enable_llvm)
-        set(_backend_register_function _cmake_coverage_register_llvm_test)
     else()
         set(_backend_module "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/backends/CMakeCoverageMSVC.cmake")
         set(_backend_enable_function _cmake_coverage_enable_msvc)
-        set(_backend_register_function "")
     endif()
 
     if(NOT EXISTS "${_backend_module}")
