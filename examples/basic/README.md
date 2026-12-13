@@ -12,14 +12,28 @@ coverage data.
 - Ninja
 - VS Code with CMake Tools and C/C++ extensions
 - PowerShell 7 (`pwsh`) for the coverage runner
-- For LLVM: Clang/clang-cl plus matching `llvm-profdata` and `llvm-cov`
+- For LLVM: a local LLVM build containing `clang-cl.exe`, `llvm-profdata.exe`,
+  and `llvm-cov.exe`; on Windows, it must include the PE/COFF binary-ID
+  support from [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006)
 - For MSVC: Visual Studio C++ Build Tools and the Microsoft Code Coverage
   collector supported by the extracted MSVC backend
 
-The compiler and its tools must be available in the environment used by VS
-Code. For MSVC, open VS Code from a Visual Studio Developer PowerShell so
-`cl.exe` is on PATH. For LLVM, ensure `clang-cl.exe`, `llvm-profdata.exe`,
-and `llvm-cov.exe` are available.
+The LLVM preset expects `LLVM_BUILD_DIR` to point to the root of one LLVM
+build. It explicitly selects `bin/clang-cl.exe`, `bin/llvm-profdata.exe`,
+and `bin/llvm-cov.exe` from that same directory. Set it before launching
+VS Code; for example, from PowerShell:
+
+```powershell
+[Environment]::SetEnvironmentVariable(
+    "LLVM_BUILD_DIR",
+    "D:\\path\\to\\llvm-project\\build",
+    "User"
+)
+```
+
+Restart VS Code after setting the user environment variable. Do not mix tools
+from different LLVM installations. For MSVC, open VS Code from a Visual Studio
+Developer PowerShell so `cl.exe` is on PATH.
 
 ## Open in VS Code
 
@@ -49,8 +63,9 @@ cmake --build out/build/llvm-ninja --target cmake_coverage_report
 
 ## Notes
 
-- The presets use Ninja and resolve compilers from PATH; they do not hardcode
-  machine-specific Visual Studio or LLVM installation paths.
+- The LLVM preset uses the explicit local toolchain selected by
+  `LLVM_BUILD_DIR`; the MSVC preset resolves `cl.exe` from the environment.
+  Neither preset hardcodes a machine-specific installation path.
 - The package is referenced directly from this repository using a relative
   module path. This keeps the example useful before the package is installed
   or published.
