@@ -1,0 +1,23 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Coverage: clean",
+      "type": "cmake",
+      "command": "build",
+      "targets": [
+        "cmake_coverage_clean"
+      ],
+      "group": "build"
+    },
+    {
+      "label": "Coverage: generate report",
+      "type": "cmake",
+      "command": "build",
+      "targets": [
+        "cmake_coverage_report"
+      ],
+      "group": "build"
+    }
+  ]
+}

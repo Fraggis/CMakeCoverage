@@ -1,0 +1,25 @@
+{
+  "cmake.sourceDirectory": "${workspaceFolder}/examples/basic",
+  "cmake.useCMakePresets": "always",
+  "cmake.configurePreset": "llvm-ninja",
+  "cmake.buildPreset": "llvm-ninja",
+  "cmake.testPreset": "llvm-ninja",
+  "cmake.ctestArgs": [
+    "--output-junit",
+    "${buildDirectory}/coverage/results/${testName}.coverage.xml"
+  ],
+  "cmake.ctest.parallelJobs": 1,
+  "cmake.coverageRunner": {
+    "command": "pwsh",
+    "args": [
+      "-NoProfile",
+      "-File",
+      "${workspaceFolder}/cmake/scripts/coverage-runner.ps1"
+    ]
+  },
+  "cmake.preRunCoverageTarget": "cmake_coverage_clean",
+  "cmake.postRunCoverageTarget": "cmake_coverage_report",
+  "cmake.coverageInfoFiles": [
+    "${buildDirectory}/coverage/coverage.info"
+  ]
+}
