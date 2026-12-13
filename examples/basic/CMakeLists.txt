@@ -2,10 +2,14 @@ cmake_minimum_required(VERSION 3.21)
 
 project(CMakeCoverageBasicExample LANGUAGES CXX)
 
-include(CTest)
+# Keep the standard BUILD_TESTING switch without importing CTest's optional
+# dashboard targets (Experimental, Continuous, Nightly, etc.). The project
+# only needs CTest registration and test discovery.
+option(BUILD_TESTING "Build the example tests" ON)
 if(NOT BUILD_TESTING)
     message(FATAL_ERROR "The basic coverage example requires BUILD_TESTING=ON.")
 endif()
+enable_testing()
 
 # Use the package directly from this checkout. Consumers can replace this
 # path with their FetchContent or installed package location.
