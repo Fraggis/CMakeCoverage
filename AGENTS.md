@@ -153,10 +153,10 @@ results are sufficient for the present milestone.
 - Recent commits on this branch include the local LLVM preset and documentation
   updates (`7291065`, `6940d39`, `5fede45`). Recheck the actual branch head.
 
-The branch contains initial package scaffolding, architecture/configuration
-docs, the extracted LLVM implementation, a basic consumer example, root-level
-VS Code configuration, and a partially implemented CMake Tools coverage
-runner. The MSVC backend extraction is not yet complete.
+The branch contains the common package API, the extracted LLVM implementation,
+a basic consumer example, root-level VS Code configuration, the common
+CMake Tools runner, and the initial MSVC backend extraction. The MSVC backend
+still needs local validation and any focused corrections that validation shows.
 
 ## Current implementation / workflow
 
@@ -245,8 +245,8 @@ integration.
    making it public. Do not assume a license.
 7. Publish readiness is the milestone. CI, automated release workflows, and
    convenience LLVM binaries are explicitly deferred.
-8. After publication/reference readiness, continue the MSVC backend extraction
-   and broader package validation as separately scoped work.
+8. Validate the extracted MSVC backend locally with Ninja and Visual Studio
+   generators, then make only corrections required by those runs.
 
 ## Architecture decisions already agreed
 
