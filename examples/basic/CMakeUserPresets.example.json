@@ -1,0 +1,30 @@
+{
+  "version": 6,
+  "configurePresets": [
+    {
+      "name": "llvm-local",
+      "displayName": "LLVM coverage (local toolchain)",
+      "inherits": "llvm-ninja",
+      "cacheVariables": {
+        "CMAKE_CXX_COMPILER": "C:/path/to/llvm/bin/clang-cl.exe",
+        "CMAKECOVERAGE_LLVM_COV": "C:/path/to/llvm/bin/llvm-cov.exe",
+        "CMAKECOVERAGE_LLVM_PROFDATA": "C:/path/to/llvm/bin/llvm-profdata.exe"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "llvm-local",
+      "configurePreset": "llvm-local"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "llvm-local",
+      "configurePreset": "llvm-local",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}
