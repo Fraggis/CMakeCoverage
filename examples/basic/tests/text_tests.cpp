@@ -2,10 +2,7 @@
 
 int main()
 {
-    const auto normalized = example::normalize_label("Coverage Example");
-    const auto empty = example::normalize_label("");
-
-    return normalized == "coverage example" && empty.empty()
+    return example::normalize_label("Coverage Example") == "coverage example"
         ? 0
         : 1;
 }

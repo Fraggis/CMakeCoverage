@@ -28,6 +28,18 @@
         "CMAKECOVERAGE_TEST_DISCOVERY_ROOT": "${sourceDir}",
         "CMAKE_BUILD_TYPE": "Debug"
       }
+    },
+    {
+      "name": "msvc-vs",
+      "displayName": "MSVC native coverage (Visual Studio 2026)",
+      "generator": "Visual Studio 18 2026",
+      "binaryDir": "${sourceDir}/out/build/msvc-vs",
+      "cacheVariables": {
+        "CMAKECXX_COMPILER": "cl",
+        "CMAKECOVERAGE_BACKEND": "MSVC",
+        "CMAKECOVERAGE_TEST_DISCOVERY_ROOT": "${sourceDir}",
+        "CMAKE_CONFIGURATION_TYPES": "Debug"
+      }
     }
   ],
   "buildPresets": [
@@ -38,6 +50,11 @@
     {
       "name": "msvc-ninja",
       "configurePreset": "msvc-ninja"
+    },
+    {
+      "name": "msvc-vs",
+      "configurePreset": "msvc-vs",
+      "configuration": "Debug"
     }
   ],
   "testPresets": [
@@ -51,6 +68,14 @@
     {
       "name": "msvc-ninja",
       "configurePreset": "msvc-ninja",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "msvc-vs",
+      "configurePreset": "msvc-vs",
+      "configuration": "Debug",
       "output": {
         "outputOnFailure": true
       }

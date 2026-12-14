@@ -23,7 +23,7 @@ collector and report format.
 
 - Windows 10/11
 - CMake 3.21 or newer
-- Ninja or a Visual Studio generator
+- Ninja or Visual Studio 2026 generator
 - VS Code with CMake Tools and C/C++ extensions
 - PowerShell 7 (`pwsh`) for the coverage runner
 - For LLVM: a local LLVM build containing `clang-cl.exe`, `llvm-profdata.exe`,
@@ -43,7 +43,8 @@ For MSVC, open VS Code from a Visual Studio Developer PowerShell so that
 
 1. Open the CMakeCoverage repository root in VS Code.
 2. Install the recommended extensions when prompted.
-3. Select either **LLVM coverage (Ninja)** or **MSVC native coverage (Ninja)**.
+3. Select **LLVM coverage (Ninja)**, **MSVC native coverage (Ninja)**, or
+   **MSVC native coverage (Visual Studio 2026)**.
 4. Configure and build using the CMake Tools status-bar actions.
 5. Run the tests from the CMake Tools Test Explorer with coverage.
 6. Generate the report using the configured post-run target.
@@ -64,7 +65,7 @@ ctest --preset llvm-ninja --output-on-failure
 cmake --build out/build/llvm-ninja --target cmake_coverage_report
 ```
 
-MSVC:
+MSVC Ninja:
 
 ```powershell
 cmake --preset msvc-ninja
@@ -72,6 +73,16 @@ cmake --build --preset msvc-ninja
 cmake --build out/build/msvc-ninja --target cmake_coverage_clean
 # Run CTest through the CMakeCoverage runner (see the repository VS Code setup).
 cmake --build out/build/msvc-ninja --target cmake_coverage_report
+```
+
+MSVC Visual Studio:
+
+```powershell
+cmake --preset msvc-vs
+cmake --build --preset msvc-vs
+cmake --build out/build/msvc-vs --config Debug --target cmake_coverage_clean
+# Run tests through CMake Tools Test Explorer with coverage.
+cmake --build out/build/msvc-vs --config Debug --target cmake_coverage_report
 ```
 
 The MSVC collector must wrap the CTest invocation; running CTest directly does
