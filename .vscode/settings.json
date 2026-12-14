@@ -1,9 +1,6 @@
 {
   "cmake.sourceDirectory": "${workspaceFolder}/examples/basic",
   "cmake.useCMakePresets": "always",
-  "cmake.configurePreset": "llvm-ninja",
-  "cmake.buildPreset": "llvm-ninja",
-  "cmake.testPreset": "llvm-ninja",
   "cmake.ctestArgs": [
     "--output-junit",
     "coverage/results/${testName}.coverage.xml"
