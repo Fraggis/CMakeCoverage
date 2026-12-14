@@ -25,7 +25,8 @@
       "cacheVariables": {
         "CMAKE_CXX_COMPILER": "cl",
         "CMAKECOVERAGE_BACKEND": "MSVC",
-        "CMAKECOVERAGE_TEST_DISCOVERY_ROOT": "${sourceDir}"
+        "CMAKECOVERAGE_TEST_DISCOVERY_ROOT": "${sourceDir}",
+        "CMAKE_BUILD_TYPE": "Debug"
       }
     }
   ],
