@@ -13,12 +13,6 @@ backends for LLVM/Clang and MSVC.
 > directory. Without these changes, the repository's VS Code coverage workflow
 > will not work.
 >
-> For the LLVM backend on Windows, the `clang-cl`, `llvm-profdata`, and
-> `llvm-cov` executables should come from the same local LLVM build. Optional
-> arguments passed to `llvm-cov` are forwarded as supplied; users are
-> responsible for ensuring that their selected arguments are supported by
-> their LLVM version.
->
 > The MSVC backend also requires the **Microsoft Code Coverage command-line tool**
 > (`Microsoft.CodeCoverage.Console.exe`) installed with Visual Studio, plus
 > PowerShell 7. This is a Visual Studio component, not a VS Code extension; see
@@ -98,7 +92,6 @@ coverage, not a claim that the percentages should match exactly.
 The example includes three tracked configure presets:
 
 - **LLVM coverage (Ninja)** — uses the standard `clang-cl` executable name.
-  Configure the compiler and LLVM coverage tools from the same local LLVM build.
 - **MSVC native coverage (Ninja)** — uses the MSVC compiler with Ninja.
 - **MSVC native coverage (Visual Studio 2026)** — uses the Visual Studio 2026
   generator and MSBuild instrumentation.
