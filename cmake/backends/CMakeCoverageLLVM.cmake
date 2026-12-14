@@ -178,6 +178,12 @@ function(_cmake_coverage_enable_llvm)
     set(CMAKECOVERAGE_LLVM_IGNORE_FILENAME_REGEX "" CACHE STRING
         "Optional LLVM filename-ignore regular expression for coverage reports"
     )
+    set(CMAKECOVERAGE_LLVM_COV_EXPORT_ARGS "" CACHE STRING
+        "Additional arguments passed to llvm-cov export"
+    )
+    set(CMAKECOVERAGE_LLVM_COV_SHOW_ARGS "" CACHE STRING
+        "Additional arguments passed to llvm-cov show"
+    )
 
     set(_profile_dir "${CMAKE_BINARY_DIR}/coverage/profiles")
     set(_report_file "${_coverage_dir}/coverage.info")
@@ -208,6 +214,8 @@ function(_cmake_coverage_enable_llvm)
             "-DCOVERAGE_LLVM_PROFDATA=${CMAKECOVERAGE_LLVM_PROFDATA}"
             "-DCOVERAGE_LLVM_COV=${CMAKECOVERAGE_LLVM_COV}"
             "-DCOVERAGE_IGNORE_FILENAME_REGEX=${CMAKECOVERAGE_LLVM_IGNORE_FILENAME_REGEX}"
+            "-DCOVERAGE_LLVM_COV_EXPORT_ARGS=${CMAKECOVERAGE_LLVM_COV_EXPORT_ARGS}"
+            "-DCOVERAGE_LLVM_COV_SHOW_ARGS=${CMAKECOVERAGE_LLVM_COV_SHOW_ARGS}"
             -P "${_report_script}"
         VERBATIM
     )

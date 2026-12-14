@@ -100,8 +100,27 @@ For MSVC, run tests through the package runner so the Microsoft collector wraps 
 
 ## Backend-specific settings
 
-- LLVM: `CMAKECOVERAGE_LLVM_COV`, `CMAKECOVERAGE_LLVM_PROFDATA`, `CMAKECOVERAGE_LLVM_IGNORE_FILENAME_REGEX`.
+- LLVM: `CMAKECOVERAGE_LLVM_COV`, `CMAKECOVERAGE_LLVM_PROFDATA`, `CMAKECOVERAGE_LLVM_IGNORE_FILENAME_REGEX`, `CMAKECOVERAGE_LLVM_COV_EXPORT_ARGS`, `CMAKECOVERAGE_LLVM_COV_SHOW_ARGS`.
 - MSVC: `CMAKECOVERAGE_MSVC_CONSOLE`.
+
+The LLVM argument settings let consumers pass additional arguments directly to
+`llvm-cov export` and `llvm-cov show` without requiring CMakeCoverage to add a
+package setting for every LLVM option. Each setting is a CMake list: specify
+one command-line argument per list item, keeping an option and its value as
+separate items when appropriate. The lists are appended to their respective
+commands and default to empty. For example, to require binary-ID consistency
+during LCOV export:
+
+```cmake
+set(CMAKECOVERAGE_LLVM_COV_EXPORT_ARGS
+    --check-binary-ids
+)
+```
+
+These arguments are passed through as supplied. Consumers are responsible for
+using options supported by their installed LLVM version and avoiding conflicts
+with arguments managed by CMakeCoverage. The package's LCOV structural
+validation remains enabled regardless of the additional LLVM arguments.
 
 ## Command-line test execution
 

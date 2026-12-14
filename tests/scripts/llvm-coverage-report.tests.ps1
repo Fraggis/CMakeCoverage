@@ -90,8 +90,9 @@ goto next
             if ($exitCode -ne 0 -or -not (Test-Path -LiteralPath $report) -or
                 -not (Test-Path -LiteralPath (Join-Path $directory 'html\index.html')) -or
                 $commands.Count -ne 2 -or -not $commands[0].StartsWith('export ') -or
-                -not $commands[1].StartsWith('show ')) {
-                throw "Valid report was rejected: $message"
+                -not $commands[1].StartsWith('show ') -or
+                $commands -match '--check-binary-ids') {
+                throw "Valid report was rejected or default LLVM export arguments were not relaxed: $message"
             }
             if ($case.ContainsKey('source') -and (Get-Content -LiteralPath $report -Raw) -notmatch
                     [regex]::Escape("SF:$($case.source)")) {
@@ -125,6 +126,29 @@ goto next
             ([regex]::Matches($commands[1], $argumentPattern)).Count -ne 1) {
             throw "Filename exclusion '$expression' was not passed unchanged to both LLVM commands: $commands $diagnostic"
         }
+    }
+
+    # Consumer-supplied arguments are forwarded only to their corresponding LLVM command.
+    Set-Content -LiteralPath $env:LLVM_REPORT_TEST_COV_ARGS -Value ''
+    $diagnostic = & cmake "-DCOVERAGE_BUILD_DIR=$directory" `
+        "-DCOVERAGE_PROFILE_DIR=$profiles" `
+        "-DCOVERAGE_TEST_RESULT_DIR=$results" "-DCOVERAGE_REGISTERED_TESTS=$testName" `
+        "-DCOVERAGE_REPORT_FILE=$report" `
+        "-DCOVERAGE_PROFILE_FILE=$directory\coverage.profdata" `
+        '-DCOVERAGE_CONFIG=Debug' "-DCOVERAGE_CTEST_COMMAND=$ctest" `
+        "-DCOVERAGE_LLVM_PROFDATA=$profdata" "-DCOVERAGE_LLVM_COV=$cov" `
+        '-DCOVERAGE_IGNORE_FILENAME_REGEX=' `
+        '-DCOVERAGE_LLVM_COV_EXPORT_ARGS=--check-binary-ids' `
+        '-DCOVERAGE_LLVM_COV_SHOW_ARGS=--show-expansions' `
+        -P $script 2>&1
+    $commands = @(Get-Content -LiteralPath $env:LLVM_REPORT_TEST_COV_ARGS |
+        Where-Object { $_ -match '^(export|show) ' })
+    if ($LASTEXITCODE -ne 0 -or $commands.Count -ne 2 -or
+        $commands[0] -notmatch '(^|\s)--check-binary-ids(\s|$)' -or
+        $commands[0] -match '--show-expansions' -or
+        $commands[1] -notmatch '(^|\s)--show-expansions(\s|$)' -or
+        $commands[1] -match '--check-binary-ids') {
+        throw "Consumer LLVM command arguments were not forwarded to the correct commands: $commands $diagnostic"
     }
 
     if ($IntegrationReportDir) {

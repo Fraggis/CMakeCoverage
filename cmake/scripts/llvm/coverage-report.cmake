@@ -14,6 +14,13 @@ foreach(_required_variable IN ITEMS
     endif()
 endforeach()
 
+if(NOT DEFINED COVERAGE_LLVM_COV_EXPORT_ARGS)
+    set(COVERAGE_LLVM_COV_EXPORT_ARGS)
+endif()
+if(NOT DEFINED COVERAGE_LLVM_COV_SHOW_ARGS)
+    set(COVERAGE_LLVM_COV_SHOW_ARGS)
+endif()
+
 if(NOT COVERAGE_REGISTERED_TESTS)
     message(FATAL_ERROR "No registered LLVM coverage tests were supplied to the report step.")
 endif()
@@ -146,7 +153,6 @@ set(_export_command
     "${COVERAGE_LLVM_COV}"
     export
     --format=lcov
-    --check-binary-ids
     --instr-profile "${COVERAGE_PROFILE_FILE}"
     "${_primary_executable}"
 )
@@ -157,6 +163,7 @@ endif()
 foreach(_executable IN LISTS _selected_executables)
     list(APPEND _export_command --object "${_executable}")
 endforeach()
+list(APPEND _export_command ${COVERAGE_LLVM_COV_EXPORT_ARGS})
 
 execute_process(
     COMMAND ${_export_command}
@@ -246,6 +253,7 @@ endif()
 foreach(_executable IN LISTS _selected_executables)
     list(APPEND _show_command --object "${_executable}")
 endforeach()
+list(APPEND _show_command ${COVERAGE_LLVM_COV_SHOW_ARGS})
 
 execute_process(
     COMMAND ${_show_command}
