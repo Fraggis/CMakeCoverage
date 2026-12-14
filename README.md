@@ -87,10 +87,10 @@ to right (**Statement**, **Function**, **Branch**):
 
 The two views look different because the backends do not provide identical
 coverage data. LLVM's `llvm-cov` report includes statement, function, and
-branch coverage. The data available from the MSVC native collector includes
-statement and function coverage; so far, we have not found branch-coverage
-information in its output. CMake Tools displays the metrics available in each
-report, which is why the MSVC result has no branch-coverage value. Small
+branch coverage. The data from the MSVC native collector includes statement and function
+coverage. Although its output also contains branch records, these currently
+report no branches as covered. Consequently, the MSVC results do not provide
+meaningful branch-coverage measurements. Small
 differences in statement or function percentages can also occur because the
 two toolchains map executed code to source lines and functions differently.
 The screenshots are therefore a comparison of each backend's reported
