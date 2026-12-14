@@ -51,8 +51,7 @@ backends.
 
 <p align="center">
   <img width="75%" alt="Side-by-side CMake Tools Test Explorer coverage results" src="https://github.com/user-attachments/assets/d39a19ff-bc61-4376-bbae-d26530db3bda" />
-</p>
-<p align="center">
+  <br /><br />
   <sub><strong>Left:</strong> MSVC with the Visual Studio 2026 generator. <strong>Right:</strong> Clang/LLVM with Ninja.</sub>
 </p>
 
