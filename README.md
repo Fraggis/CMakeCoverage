@@ -13,12 +13,11 @@ backends for LLVM/Clang and MSVC.
 > directory. Without these changes, the repository's VS Code coverage workflow
 > will not work.
 >
-> **The LLVM change is conditional:** it is required only when using the LLVM
-> backend on Windows. That backend needs a local LLVM build containing the
-> PE/COFF image build-ID support from
-> [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006).
-> The `clang-cl`, `llvm-profdata`, and `llvm-cov` executables must come from
-> that same build. The MSVC backend does not depend on this LLVM change.
+> For the LLVM backend on Windows, the `clang-cl`, `llvm-profdata`, and
+> `llvm-cov` executables should come from the same local LLVM build. Optional
+> arguments passed to `llvm-cov` are forwarded as supplied; users are
+> responsible for ensuring that their selected arguments are supported by
+> their LLVM version.
 >
 > The MSVC backend also requires the **Microsoft Code Coverage command-line tool**
 > (`Microsoft.CodeCoverage.Console.exe`) installed with Visual Studio, plus
@@ -98,9 +97,8 @@ coverage, not a claim that the percentages should match exactly.
 
 The example includes three tracked configure presets:
 
-- **LLVM coverage (Ninja; requires a local LLVM build with PR #250006)** — uses the standard
-  `clang-cl` executable name and expects an LLVM build with the PE/COFF
-  binary-ID support described in [the LLVM toolchain requirements](docs/configuration.md#llvm-toolchain-on-windows).
+- **LLVM coverage (Ninja)** — uses the standard `clang-cl` executable name.
+  Configure the compiler and LLVM coverage tools from the same local LLVM build.
 - **MSVC native coverage (Ninja)** — uses the MSVC compiler with Ninja.
 - **MSVC native coverage (Visual Studio 2026)** — uses the Visual Studio 2026
   generator and MSBuild instrumentation.
