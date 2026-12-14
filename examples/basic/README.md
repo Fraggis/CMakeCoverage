@@ -23,7 +23,7 @@ collector and report format.
 
 - Windows 10/11
 - CMake 3.21 or newer
-- Ninja or Visual Studio 2026 generator
+- Ninja or a Visual Studio generator supported by the installed CMake version
 - VS Code with CMake Tools and C/C++ extensions
 - PowerShell 7 (`pwsh`) for the coverage runner
 - For LLVM: a local LLVM build containing `clang-cl.exe`, `llvm-profdata.exe`,
@@ -43,8 +43,10 @@ For MSVC, open VS Code from a Visual Studio Developer PowerShell so that
 
 1. Open the CMakeCoverage repository root in VS Code.
 2. Install the recommended extensions when prompted.
-3. Select **LLVM coverage (Ninja)**, **MSVC native coverage (Ninja)**, or
-   **MSVC native coverage (Visual Studio 2026)**.
+3. Select **LLVM coverage (Ninja)** or **MSVC native coverage (Ninja)**.
+   To use a Visual Studio generator, add a machine-specific `msvc-vs` preset
+   to the untracked `CMakeUserPresets.json`, using the Visual Studio generator
+   name reported by `cmake --help` for the installed Visual Studio version.
 4. Configure and build using the CMake Tools status-bar actions.
 5. Run the tests from the CMake Tools Test Explorer with coverage.
 6. Generate the report using the configured post-run target.
@@ -75,14 +77,15 @@ cmake --build out/build/msvc-ninja --target cmake_coverage_clean
 cmake --build out/build/msvc-ninja --target cmake_coverage_report
 ```
 
-MSVC Visual Studio:
+For a Visual Studio generator, configure the local `msvc-vs` user preset,
+then build and clean using the Debug configuration:
 
 ```powershell
 cmake --preset msvc-vs
 cmake --build --preset msvc-vs
-cmake --build out/build/msvc-vs --config Debug --target cmake_coverage_clean
+cmake --build --preset msvc-vs --target cmake_coverage_clean
 # Run tests through CMake Tools Test Explorer with coverage.
-cmake --build out/build/msvc-vs --config Debug --target cmake_coverage_report
+cmake --build --preset msvc-vs --target cmake_coverage_report
 ```
 
 The MSVC collector must wrap the CTest invocation; running CTest directly does
@@ -92,6 +95,8 @@ not collect native coverage.
 
 - The tracked LLVM preset remains machine-independent; user-specific LLVM paths
   belong in the untracked CMakeUserPresets.json.
+- Visual Studio generator names are version-specific, so the shared presets do
+  not select a particular Visual Studio release.
 - The example references CMakeCoverage directly from this checkout.
 - The project uses enable_testing() rather than include(CTest) to avoid adding
   CTest dashboard targets to the CMake Tools target list.
