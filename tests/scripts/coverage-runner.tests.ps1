@@ -51,7 +51,7 @@ exit /b %COVERAGE_TEST_EXIT%
         & $pwsh -NoProfile -File $adapter
         if ($LASTEXITCODE -ne 0) { throw 'CTest adapter failed.' }
         $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($outcome.ctestExitCode -ne 8 -or $null -ne $outcome.collectorExitCode) {
+        if ($outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 0) {
             throw 'CTest adapter did not record the intermediate test result.'
         }
         $calls = @(Get-Content -LiteralPath $invocations)
