@@ -13,4 +13,9 @@ int classify(int value)
     return 1;
 }
 
+bool is_even(int value)
+{
+    return value % 2 == 0;
+}
+
 } // namespace example

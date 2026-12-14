@@ -4,6 +4,18 @@ This standalone C++ project demonstrates both coverage backends. It contains a
 library, two test executables, and two CTest tests so the report receives data
 from more than one test process.
 
+The example deliberately leaves a few paths uncovered:
+
+- `example::classify()` is tested with negative and positive values, but not
+  zero.
+- `example::is_even()` is not called by either test.
+- `example::normalize_label()` is tested with a non-empty string, but not an
+  empty one.
+
+These gaps make the reports useful for comparing the backends. LLVM reports
+line, function, and branch coverage. The MSVC native collector reports line and
+function coverage; it does not provide branch coverage.
+
 ## Prerequisites
 
 - Windows 10/11
