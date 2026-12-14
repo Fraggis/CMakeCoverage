@@ -74,7 +74,7 @@ cmake_coverage_register_test(
 )
 ```
 
-The test must already have been declared with `add_test()`, and the target must be an executable. MSVC does not require this registration.
+The test must already have been declared with `add_test()`, and the target must be an executable. MSVC does not require this registration. Registered test names are also used as JUnit result filenames; avoid path separators, Windows-invalid filename characters, control characters, semicolons, trailing dots or spaces, and reserved Windows device names (for example `CON` or `NUL`). Registration is LLVM-only and is rejected whenever the selected backend is MSVC, including registration attempted before `cmake_coverage_enable()`.
 
 The collector is discovered in the Visual Studio installation associated with the compiler. If automatic discovery does not find it, set `CMAKECOVERAGE_MSVC_CONSOLE` to the full path of `Microsoft.CodeCoverage.Console.exe`.
 
@@ -91,6 +91,8 @@ The tracked example preset uses the standard `clang-cl` executable name. Create 
 Alternatively, set `CMAKE_CXX_COMPILER`, `CMAKECOVERAGE_LLVM_COV`, and `CMAKECOVERAGE_LLVM_PROFDATA` through your own user preset or CMake configuration.
 
 ## Common targets and output
+
+Run `cmake_coverage_clean` before each coverage collection, then run the selected backend's test workflow and build `cmake_coverage_report`. Cleaning is required to prevent profile data and JUnit results from earlier runs being included in the next report.
 
 Both backends provide:
 
