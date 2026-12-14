@@ -15,9 +15,10 @@ covers both the empty-input early return and the non-empty transformation path.
 This gives us one source file to compare across backends while the math example
 continues to demonstrate incomplete coverage.
 
-LLVM reports line, function, and branch coverage. The MSVC native collector
-reports line and function coverage; branch coverage availability depends on the
-collector and report format.
+LLVM reports statement, function, and branch coverage. The MSVC native
+collector provides statement and function coverage, but its branch records
+currently report no covered branches and therefore do not provide meaningful
+branch-coverage measurements.
 
 ## Prerequisites
 
