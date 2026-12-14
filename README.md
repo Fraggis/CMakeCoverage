@@ -54,6 +54,7 @@ backends.
   <br />
   <sub><strong>Left:</strong> MSVC with the Visual Studio 2026 generator. <strong>Right:</strong> Clang/LLVM with Ninja.</sub>
 </div>
+<br />
 
 The example includes three tracked configure presets:
 
