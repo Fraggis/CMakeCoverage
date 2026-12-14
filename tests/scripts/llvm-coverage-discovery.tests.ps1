@@ -30,10 +30,13 @@ set(CMAKECOVERAGE_LLVM_COV "${CMAKE_COMMAND}" CACHE FILEPATH "")
 set(CMAKECOVERAGE_LLVM_PROFDATA "${CMAKE_COMMAND}" CACHE FILEPATH "")
 add_executable(test_command IMPORTED GLOBAL)
 set_target_properties(test_command PROPERTIES IMPORTED_LOCATION "${CMAKE_COMMAND}")
-add_test(NAME outside.parent COMMAND test_command -E true)
-set_tests_properties(outside.parent PROPERTIES ENVIRONMENT "EXISTING_ENV=preserved")
+if(NOT DEFINED TEST_NAME)
+    set(TEST_NAME outside.parent)
+endif()
+add_test(NAME "${TEST_NAME}" COMMAND test_command -E true)
+set_tests_properties("${TEST_NAME}" PROPERTIES ENVIRONMENT "EXISTING_ENV=preserved")
 if(REGISTER_OUTSIDE)
-    cmake_coverage_register_test(NAME outside.parent TARGET test_command)
+    cmake_coverage_register_test(NAME "${TEST_NAME}" TARGET test_command)
 endif()
 add_subdirectory(unrelated)
 add_subdirectory(scoped)
@@ -75,6 +78,15 @@ endif()
         @{ name = 'empty'; discoveryRoot = ''; error = 'CMAKECOVERAGE_TEST_DISCOVERY_ROOT must name an existing source directory' }
         @{ name = 'unprocessed'; discoveryRoot = $unprocessed; error = 'must be a source directory already processed by CMake' }
     )
+    # Names used as JUnit filenames must reject path separators and other
+    # characters that are not portable across the supported platforms.
+    $unsafeNameBuild = Join-Path $directory 'unsafe-test-name'
+    $diagnostic = & cmake -S $source -B $unsafeNameBuild -DREGISTER_OUTSIDE=ON -DTEST_NAME=unsafe/name 2>&1
+    $message = (($diagnostic -join ' ') -replace '\\s+', ' ').Trim()
+    if ($LASTEXITCODE -eq 0 -or -not $message.Contains('portable JUnit result filename')) {
+        throw "Unsafe coverage test name was not rejected: $message"
+    }
+
     # Registration must reject MSVC before enablement, not silently
     # accept an LLVM-only registration based on call order.
     $msvcBuild = Join-Path $directory 'msvc-registration-before-enable'
