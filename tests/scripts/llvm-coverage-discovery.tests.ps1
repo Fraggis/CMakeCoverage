@@ -1,8 +1,8 @@
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$module = (Join-Path $root 'cmake\Coverage.cmake').Replace('\', '/')
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$module = (Join-Path $root 'cmake\CMakeCoverage.cmake').Replace('\', '/')
 $directory = Join-Path ([IO.Path]::GetTempPath()) ("llvm-discovery-test-{0}" -f [guid]::NewGuid())
 New-Item -ItemType Directory -Path $directory | Out-Null
 
@@ -19,8 +19,10 @@ project(CoverageDiscovery NONE)
 enable_testing()
 include("@MODULE@")
 # Configure-time discovery needs no compiler or LLVM executables.
+set(CMAKE_CXX_COMPILER_LOADED TRUE)
 set(CMAKE_CXX_COMPILER_ID Clang)
 set(CMAKE_CXX_COMPILER "${CMAKE_COMMAND}")
+set(CMAKECOVERAGE_BACKEND LLVM CACHE STRING "")
 set(CMAKECOVERAGE_LLVM_COV "${CMAKE_COMMAND}" CACHE FILEPATH "")
 set(CMAKECOVERAGE_LLVM_PROFDATA "${CMAKE_COMMAND}" CACHE FILEPATH "")
 add_executable(test_command IMPORTED GLOBAL)
@@ -36,7 +38,7 @@ add_subdirectory(scoped)
     @'
 add_test(NAME outside.sibling COMMAND test_command -E true)
 if(REGISTER_OUTSIDE)
-    coverage_register_test(outside.sibling test_command)
+    cmake_coverage_register_test(NAME outside.sibling TARGET test_command)
 endif()
 '@ | Set-Content -LiteralPath (Join-Path $unrelated 'CMakeLists.txt')
     @'
@@ -44,7 +46,7 @@ project(Scoped NONE)
 add_test(NAME inside.root COMMAND test_command -E true)
 set_tests_properties(inside.root PROPERTIES ENVIRONMENT "EXISTING_ENV=preserved")
 if(REGISTER_INSIDE)
-    coverage_register_test(inside.root test_command)
+    cmake_coverage_register_test(NAME inside.root TARGET test_command)
 endif()
 add_subdirectory(nested)
 cmake_coverage_enable()
@@ -52,7 +54,7 @@ cmake_coverage_enable()
     @'
 add_test(NAME inside.nested COMMAND test_command -E true)
 if(REGISTER_NESTED)
-    coverage_register_test(inside.nested test_command)
+    cmake_coverage_register_test(NAME inside.nested TARGET test_command)
 endif()
 '@ | Set-Content -LiteralPath (Join-Path $nested 'CMakeLists.txt')
     Set-Content -LiteralPath (Join-Path $unprocessed 'CMakeLists.txt') -Value '# Not added to the build.'
@@ -63,11 +65,11 @@ endif()
         @{ name = 'scoped'; discoveryRoot = $scoped }
         @{ name = 'relative'; discoveryRoot = '.' }
         @{ name = 'scoped-registered-outside'; discoveryRoot = $scoped; outside = 'ON' }
-        @{ name = 'unregistered-inside'; discoveryRoot = $scoped; inside = 'OFF'; error = 'Coverage tests must be registered with coverage_register_test(): inside.root' }
-        @{ name = 'unregistered-nested'; discoveryRoot = $scoped; nested = 'OFF'; error = 'Coverage tests must be registered with coverage_register_test(): inside.nested' }
+        @{ name = 'unregistered-inside'; discoveryRoot = $scoped; inside = 'OFF'; error = 'LLVM coverage tests must be registered with cmake_coverage_register_test(): inside.root' }
+        @{ name = 'unregistered-nested'; discoveryRoot = $scoped; nested = 'OFF'; error = 'LLVM coverage tests must be registered with cmake_coverage_register_test(): inside.nested' }
         @{ name = 'missing'; discoveryRoot = (Join-Path $source 'missing'); error = 'CMAKECOVERAGE_TEST_DISCOVERY_ROOT must name an existing source directory' }
-        @{ name = 'file'; discoveryRoot = (Join-Path $scoped 'CMakeLists.txt'); error = 'COVERAGE_TEST_DISCOVERY_ROOT must name an existing source directory' }
-        @{ name = 'empty'; discoveryRoot = ''; error = 'COVERAGE_TEST_DISCOVERY_ROOT must name an existing source directory' }
+        @{ name = 'file'; discoveryRoot = (Join-Path $scoped 'CMakeLists.txt'); error = 'CMAKECOVERAGE_TEST_DISCOVERY_ROOT must name an existing source directory' }
+        @{ name = 'empty'; discoveryRoot = ''; error = 'CMAKECOVERAGE_TEST_DISCOVERY_ROOT must name an existing source directory' }
         @{ name = 'unprocessed'; discoveryRoot = $unprocessed; error = 'must be a source directory already processed by CMake' }
     )
     foreach ($case in $cases) {
@@ -96,7 +98,7 @@ endif()
         }
         if ($case.name -eq 'default') {
             $cache = Get-Content -LiteralPath (Join-Path $build 'CMakeCache.txt') -Raw
-            if (-not $cache.Contains("COVERAGE_TEST_DISCOVERY_ROOT:PATH=$($source.Replace('\', '/'))")) {
+            if (-not $cache.Contains("CMAKECOVERAGE_TEST_DISCOVERY_ROOT:PATH=$($source.Replace('\', '/'))")) {
                 throw 'Default discovery root was not cached as CMAKE_SOURCE_DIR.'
             }
         }

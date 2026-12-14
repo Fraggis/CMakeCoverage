@@ -3,8 +3,8 @@ param([string]$IntegrationReportDir)
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$script = Join-Path $root 'cmake\scripts\coverage-report.cmake'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$script = Join-Path $root 'cmake\scripts\llvm\coverage-report.cmake'
 $directory = Join-Path ([IO.Path]::GetTempPath()) ("llvm-report-test-{0}" -f [guid]::NewGuid())
 New-Item -ItemType Directory -Path $directory | Out-Null
 
