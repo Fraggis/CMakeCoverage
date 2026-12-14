@@ -49,7 +49,9 @@ reported by `cmake --help` for your installation.
 
 1. Open the CMakeCoverage repository root in VS Code.
 2. Install the recommended extensions when prompted.
-3. Select **LLVM coverage (Ninja)**, **MSVC native coverage (Ninja)**, or
+3. If using LLVM, first copy and configure `CMakeUserPresets.json` as
+   described above, then select **LLVM coverage (local toolchain)**. For MSVC,
+   select **MSVC native coverage (Ninja)** or
    **MSVC native coverage (Visual Studio 2026)**.
 4. Configure and build using the CMake Tools status-bar actions.
 5. Run the tests from the CMake Tools Test Explorer with coverage.
