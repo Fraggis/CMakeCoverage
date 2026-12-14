@@ -7,6 +7,7 @@
   <marker id="arrowB" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#245b91"/></marker>
   <marker id="arrowP" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#67409a"/></marker>
   <style>
+    .canvas{fill:#fff}
     text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#17233b}
     .heading{font-size:38px;font-weight:700}.sub{font-size:21px;fill:#4b5568}
     .laneTitle{font-size:26px;font-weight:700}.stage{font-size:21px;font-weight:700}
@@ -14,14 +15,34 @@
     .step{fill:#fff;stroke:#8aafd6;stroke-width:2}.stepP{fill:#fff;stroke:#b79bdc;stroke-width:2}
     .arrowB{stroke:#245b91;stroke-width:3;fill:none;marker-end:url(#arrowB)}
     .arrowP{stroke:#67409a;stroke-width:3;fill:none;marker-end:url(#arrowP)}
+    @media (prefers-color-scheme: dark) {
+      .canvas{fill:#0d1117}
+      text{fill:#e6edf3}
+      .sub{fill:#aab7c5}
+      .detail{fill:#c1ccda}
+      .code{fill:#e0e8f0}
+      .step,.stepP{fill:#1e293b;stroke:#7189a8}
+      #blue stop:first-child{stop-color:#1b2c40}
+      #blue stop:last-child{stop-color:#20354c}
+      #purple stop:first-child{stop-color:#2b2440}
+      #purple stop:last-child{stop-color:#382b4c}
+      .arrowB{stroke:#79b8ff}
+      .arrowP{stroke:#c6a0f6}
+      #arrowB path{fill:#79b8ff}
+      #arrowP path{fill:#c6a0f6}
+      #llvmLane{fill:#246da9}
+      #msvcLane{fill:#7046a4}
+      .laneBorderB{stroke:#4b79a5}
+      .laneBorderP{stroke:#8060a5}
+    }
   </style>
 </defs>
-<rect width="1600" height="850" fill="#fff"/>
+<rect class="canvas" width="1600" height="850"/>
 <text x="54" y="66" class="heading">Coverage backend workflows</text>
 <text x="54" y="104" class="sub">Two coverage backends with different instrumentation and collection models.</text>
 
-<rect x="28" y="142" width="1544" height="320" rx="22" fill="url(#blue)" stroke="#9bc5ef" stroke-width="2"/>
-<rect x="54" y="166" width="280" height="54" rx="12" fill="#246da9"/>
+<rect class="laneBorderB" x="28" y="142" width="1544" height="320" rx="22" fill="url(#blue)" stroke="#9bc5ef" stroke-width="2"/>
+<rect id="llvmLane" x="54" y="166" width="280" height="54" rx="12" fill="#246da9"/>
 <text x="194" y="202" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">LLVM / Clang</text>
 <text x="360" y="202" class="laneTitle">Compile-time instrumentation</text>
 
@@ -51,8 +72,8 @@
 
 <path d="M276 331H316" class="arrowB"/><path d="M640 331H680" class="arrowB"/><path d="M914 331H954" class="arrowB"/><path d="M1188 331H1228" class="arrowB"/>
 
-<rect x="28" y="488" width="1544" height="320" rx="22" fill="url(#purple)" stroke="#c5a9e7" stroke-width="2"/>
-<rect x="54" y="512" width="280" height="54" rx="12" fill="#7046a4"/>
+<rect class="laneBorderP" x="28" y="488" width="1544" height="320" rx="22" fill="url(#purple)" stroke="#c5a9e7" stroke-width="2"/>
+<rect id="msvcLane" x="54" y="512" width="280" height="54" rx="12" fill="#7046a4"/>
 <text x="194" y="548" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">MSVC</text>
 <text x="360" y="548" class="laneTitle">Post-link instrumentation</text>
 
