@@ -9,12 +9,15 @@ The example deliberately leaves a few paths uncovered:
 - `example::classify()` is tested with negative and positive values, but not
   zero.
 - `example::is_even()` is not called by either test.
-- `example::normalize_label()` is tested with a non-empty string, but not an
-  empty one.
 
-These gaps make the reports useful for comparing the backends. LLVM reports
-line, function, and branch coverage. The MSVC native collector reports line and
-function coverage; it does not provide branch coverage.
+The `example::normalize_label()` function is fully exercised: the text test
+covers both the empty-input early return and the non-empty transformation path.
+This gives us one source file to compare across backends while the math example
+continues to demonstrate incomplete coverage.
+
+LLVM reports line, function, and branch coverage. The MSVC native collector
+reports line and function coverage; branch coverage availability depends on the
+collector and report format.
 
 ## Prerequisites
 
