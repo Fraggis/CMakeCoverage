@@ -20,7 +20,10 @@ enable_testing()
 include("@MODULE@")
 # Configure-time discovery needs no compiler or LLVM executables.
 set(CMAKE_CXX_COMPILER_LOADED TRUE)
-set(CMAKE_CXX_COMPILER_ID Clang)
+if(NOT DEFINED TEST_COMPILER_ID)
+    set(TEST_COMPILER_ID Clang)
+endif()
+set(CMAKE_CXX_COMPILER_ID "${TEST_COMPILER_ID}")
 set(CMAKE_CXX_COMPILER "${CMAKE_COMMAND}")
 set(CMAKECOVERAGE_BACKEND LLVM CACHE STRING "")
 set(CMAKECOVERAGE_LLVM_COV "${CMAKE_COMMAND}" CACHE FILEPATH "")
@@ -72,6 +75,17 @@ endif()
         @{ name = 'empty'; discoveryRoot = ''; error = 'CMAKECOVERAGE_TEST_DISCOVERY_ROOT must name an existing source directory' }
         @{ name = 'unprocessed'; discoveryRoot = $unprocessed; error = 'must be a source directory already processed by CMake' }
     )
+    # Registration must reject MSVC before enablement, not silently
+    # accept an LLVM-only registration based on call order.
+    $msvcBuild = Join-Path $directory 'msvc-registration-before-enable'
+    $diagnostic = & cmake -S $source -B $msvcBuild -DREGISTER_OUTSIDE=ON `
+        -DTEST_COMPILER_ID=MSVC -DCMAKECOVERAGE_BACKEND=MSVC 2>&1
+    $message = (($diagnostic -join ' ') -replace '\s+', ' ').Trim()
+    if ($LASTEXITCODE -eq 0 -or
+        -not $message.Contains('cmake_coverage_register_test() is an LLVM-only capability; the selected backend is MSVC')) {
+        throw "MSVC registration before enablement was not rejected clearly: $message"
+    }
+
     foreach ($case in $cases) {
         $build = Join-Path $directory $case.name
         $arguments = @('-S', $source, '-B', $build,
@@ -82,7 +96,7 @@ endif()
             }
         }
         if ($case.ContainsKey('discoveryRoot')) {
-            $arguments += "-DCMAKECOVERAGE_TEST_DISCOVERY_ROOT:PATH=$($case.discoveryRoot)"
+            $arguments += "-DCMAKECOVERAGE_TEST_DISCOVERY_ROOT:STRING=$($case.discoveryRoot)"
         }
         $diagnostic = & cmake @arguments 2>&1
         $exitCode = $LASTEXITCODE
