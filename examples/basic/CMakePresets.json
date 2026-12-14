@@ -14,7 +14,8 @@
       "cacheVariables": {
         "CMAKE_CXX_COMPILER": "clang-cl",
         "CMAKECOVERAGE_BACKEND": "LLVM",
-        "CMAKECOVERAGE_TEST_DISCOVERY_ROOT": "${sourceDir}"
+        "CMAKECOVERAGE_TEST_DISCOVERY_ROOT": "${sourceDir}",
+        "CMAKECOVERAGE_LLVM_COV_EXPORT_ARGS": "--check-binary-ids"
       }
     },
     {
