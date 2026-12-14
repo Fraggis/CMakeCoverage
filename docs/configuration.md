@@ -43,7 +43,7 @@ The backend selector accepts:
 | `LLVM` | Explicitly require Clang |
 | `MSVC` | Explicitly require the Microsoft compiler |
 
-Unsupported compilers, generators, configurations, or missing tools produce a configuration error.
+Unsupported compilers, generators, and missing tools produce a configuration error. The MSVC backend requires Debug: Ninja rejects a non-Debug build type during configuration, while Visual Studio configurations other than Debug are rejected when their build targets run.
 
 ## LLVM test registration
 
