@@ -4,7 +4,7 @@ This document describes the consumer configuration contract for both coverage ba
 
 ## CMake Tools requirement
 
-The VS Code Test Explorer workflow requires the CMake Tools coverage-runner integration and `${buildDirectory}` expansion. Until that support is included in a released CMake Tools version, use the [`feature/coverage-runner` development branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner). This requirement applies to both coverage backends; it is independent of the LLVM-specific PE/COFF change.
+The VS Code Test Explorer workflow requires the CMake Tools coverage-runner integration and `${buildDirectory}` expansion. Until that support is included in a released CMake Tools version, use the [`feature/coverage-runner` development branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner). This requirement applies to both coverage backends.
 
 ## Add CMakeCoverage to a project
 
@@ -79,7 +79,7 @@ MSVC produces LCOV line and function coverage. Branch coverage is not available 
 
 ## LLVM toolchain on Windows
 
-This requirement applies only when using the LLVM backend on Windows. The compiler and coverage utilities must come from the same local LLVM build, and that build must include PE/COFF image binary-ID support from [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006). The MSVC backend does not require this LLVM change.
+When using the LLVM backend on Windows, configure the compiler and coverage utilities from the same local LLVM build. CMakeCoverage does not require a particular LLVM change or enable binary-ID checking by default. Optional arguments passed to `llvm-cov` are forwarded as supplied; users are responsible for ensuring that their selected arguments are supported by their LLVM version.
 
 The tracked example preset uses the standard `clang-cl` executable name. Create an untracked `CMakeUserPresets.json` beside `CMakePresets.json` to point to your local LLVM executables. A ready-to-copy template is provided in [`examples/basic/CMakeUserPresets.example.json`](../examples/basic/CMakeUserPresets.example.json). Copy it to `examples/basic/CMakeUserPresets.json` and replace the three paths with executables from the same LLVM build. The local preset adds `llvm-local` configure, build, and test presets while inheriting the tracked LLVM settings.
 
