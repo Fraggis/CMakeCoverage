@@ -25,12 +25,16 @@ branch-coverage measurements.
 - Windows 10/11
 - CMake 3.21 or newer
 - Ninja or Visual Studio 2026 (generator: `Visual Studio 18 2026`)
-- VS Code with the CMake Tools `feature/coverage-runner` branch and C/C++ extensions
-- PowerShell 7 (`pwsh`) for the coverage runner
-- For the LLVM backend only: a local LLVM build containing `clang-cl.exe`,
-  `llvm-profdata.exe`, and `llvm-cov.exe`, including PE/COFF binary-ID support
-  from [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006)
-- For MSVC: a Visual Studio C++ Build Tools installation with Microsoft's Code Coverage command-line tool (`Microsoft.CodeCoverage.Console.exe`) installed
+- For the VS Code Test Explorer workflow: VS Code with the CMake Tools
+  `feature/coverage-runner` branch and the C/C++ extensions. This is a
+  temporary requirement until the changes are accepted upstream and included
+  in a CMake Tools release; the command-line workflow does not require this
+  integration.
+- For MSVC: a Visual Studio C++ Build Tools installation with Microsoft's
+  Code Coverage command-line tool (`Microsoft.CodeCoverage.Console.exe`).
+- For MSVC: PowerShell 7 (`pwsh`) for coverage collection and LCOV conversion.
+- For the LLVM backend: a local LLVM build containing `clang-cl.exe`,
+  `llvm-profdata.exe`, and `llvm-cov.exe`.
 
 For the LLVM backend, copy [`CMakeUserPresets.example.json`](CMakeUserPresets.example.json)
 to `CMakeUserPresets.json` in this directory and replace the three placeholder
