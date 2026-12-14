@@ -46,7 +46,12 @@ recommends CMake Tools and C/C++, and points CMake Tools at
 `examples/basic` as the active CMake project. This keeps the package source,
 documentation, tests, and example visible in one workspace.
 
-<img width="651" height="346" alt="test-coverage-comparison-transparent" src="https://github.com/user-attachments/assets/d39a19ff-bc61-4376-bbae-d26530db3bda" />
+The screenshots below show successful Test Explorer coverage runs with both
+backends. **Left:** MSVC with the Visual Studio 2026 generator. **Right:**
+Clang/LLVM with Ninja.
+
+<img width="100%" alt="Side-by-side CMake Tools Test Explorer coverage results: MSVC with Visual Studio 2026 on the left, and Clang/LLVM with Ninja on the right." src="https://github.com/user-attachments/assets/d39a19ff-bc61-4376-bbae-d26530db3bda" />
+
 
 The example includes three tracked configure presets:
 
