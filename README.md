@@ -15,8 +15,9 @@ This is a temporary requirement while the coverage-runner integration is
 developed for potential upstream inclusion. The command-line workflows do not
 require this CMake Tools integration.
 
-The repository is under active development. The public API and configuration
-are not yet considered stable.
+CMakeCoverage v1 establishes the stable public API and configuration
+contract. Within the v1 series, changes will preserve backward compatibility;
+breaking changes require a new major version.
 
 ## How the backends work
 
