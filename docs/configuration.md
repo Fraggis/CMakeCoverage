@@ -79,8 +79,6 @@ MSVC produces LCOV line and function coverage. Branch coverage is not available 
 
 ## LLVM toolchain on Windows
 
-When using the LLVM backend on Windows, configure the compiler and coverage utilities from the same local LLVM build. CMakeCoverage does not require a particular LLVM change or enable binary-ID checking by default. Optional arguments passed to `llvm-cov` are forwarded as supplied; users are responsible for ensuring that their selected arguments are supported by their LLVM version.
-
 The tracked example preset uses the standard `clang-cl` executable name. Create an untracked `CMakeUserPresets.json` beside `CMakePresets.json` to point to your local LLVM executables. A ready-to-copy template is provided in [`examples/basic/CMakeUserPresets.example.json`](../examples/basic/CMakeUserPresets.example.json). Copy it to `examples/basic/CMakeUserPresets.json` and replace the three paths with executables from the same LLVM build. The local preset adds `llvm-local` configure, build, and test presets while inheriting the tracked LLVM settings.
 
 Alternatively, set `CMAKE_CXX_COMPILER`, `CMAKECOVERAGE_LLVM_COV`, and `CMAKECOVERAGE_LLVM_PROFDATA` through your own user preset or CMake configuration.
