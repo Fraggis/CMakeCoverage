@@ -5,24 +5,23 @@ It provides one public CMake entry point and separate compiler-specific
 backends for LLVM/Clang and MSVC.
 
 > [!IMPORTANT]
-> **The current workflow requires two changes that are not yet part of the
-> standard toolchain releases:**
+> **The VS Code CMake Tools changes are mandatory for the documented
+> Test Explorer workflow.** Use the
+> [CMake Tools `feature/coverage-runner` branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner),
+> which adds the coverage-runner integration and the
+> `${buildDirectory}` variable used to locate reports in the active build
+> directory. Without these changes, the repository's VS Code coverage workflow
+> will not work.
 >
-> - **LLVM:** a locally built LLVM toolchain containing the PE/COFF image
->   build-ID support from [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006).
->   The `clang-cl`, `llvm-profdata`, and `llvm-cov` executables must come from
->   that same LLVM build.
-> - **VS Code CMake Tools:** the coverage-runner support and
->   `${buildDirectory}` variable from the
->   [CMake Tools `feature/coverage-runner` branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner).
->   The runner integration is required for Test Explorer coverage collection;
->   the variable lets the workspace locate the report in the active build
->   directory.
+> **The LLVM change is conditional:** it is required only when using the LLVM
+> backend on Windows. That backend needs a local LLVM build containing the
+> PE/COFF image build-ID support from
+> [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006).
+> The `clang-cl`, `llvm-profdata`, and `llvm-cov` executables must come from
+> that same build. The MSVC backend does not depend on this LLVM change.
 >
-> Until these changes are available in the corresponding upstream releases,
-> use those development versions. The MSVC backend also requires the Visual
-> Studio Code Coverage component and PowerShell 7; see
-> [configuration requirements](docs/configuration.md).
+> The MSVC backend also requires the Visual Studio Code Coverage component
+> and PowerShell 7; see [configuration requirements](docs/configuration.md).
 
 The repository is under active development. The public API and configuration
 are not yet considered stable.
@@ -78,7 +77,7 @@ backends.
 
 The example includes three tracked configure presets:
 
-- **LLVM coverage (Ninja, requires LLVM PR #250006)** — uses the standard
+- **LLVM coverage (Ninja; requires a local LLVM build with PR #250006)** — uses the standard
   `clang-cl` executable name and expects an LLVM build with the PE/COFF
   binary-ID support described in [the LLVM toolchain requirements](docs/configuration.md#llvm-toolchain-on-windows).
 - **MSVC native coverage (Ninja)** — uses the MSVC compiler with Ninja.
