@@ -9,9 +9,9 @@
   <style>
     .canvas{fill:#fff}
     text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#17233b}
-    .heading{font-size:38px;font-weight:700}.sub{font-size:21px;fill:#4b5568}
-    .laneTitle{font-size:26px;font-weight:700}.stage{font-size:21px;font-weight:700}
-    .detail{font-size:17px;fill:#35445a}.code{font-family:Consolas,monospace;font-size:17px;fill:#152238}
+    .heading{font-size:42px;font-weight:700}.sub{font-size:23px;fill:#4b5568}
+    .laneTitle{font-size:28px;font-weight:700}.stage{font-size:23px;font-weight:700}
+    .detail{font-size:20px;fill:#35445a}.code{font-family:Consolas,monospace;font-size:19px;fill:#152238}
     .step{fill:#fff;stroke:#8aafd6;stroke-width:2}.stepP{fill:#fff;stroke:#b79bdc;stroke-width:2}
     .arrowB{stroke:#245b91;stroke-width:3;fill:none;marker-end:url(#arrowB)}
     .arrowP{stroke:#67409a;stroke-width:3;fill:none;marker-end:url(#arrowP)}
@@ -43,7 +43,7 @@
 
 <rect class="laneBorderB" x="28" y="142" width="1544" height="320" rx="22" fill="url(#blue)" stroke="#9bc5ef" stroke-width="2"/>
 <rect id="llvmLane" x="54" y="166" width="280" height="54" rx="12" fill="#246da9"/>
-<text x="194" y="202" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">LLVM / Clang</text>
+<text x="194" y="202" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">LLVM / Clang</text>
 <text x="360" y="202" class="laneTitle">Compile-time instrumentation</text>
 
 <rect x="54" y="246" width="218" height="170" rx="16" class="step"/>
@@ -74,7 +74,7 @@
 
 <rect class="laneBorderP" x="28" y="488" width="1544" height="320" rx="22" fill="url(#purple)" stroke="#c5a9e7" stroke-width="2"/>
 <rect id="msvcLane" x="54" y="512" width="280" height="54" rx="12" fill="#7046a4"/>
-<text x="194" y="548" text-anchor="middle" font-size="26" font-weight="700" fill="#fff">MSVC</text>
+<text x="194" y="548" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">MSVC</text>
 <text x="360" y="548" class="laneTitle">Post-link instrumentation</text>
 
 <rect x="54" y="592" width="218" height="170" rx="16" class="stepP"/>
@@ -102,5 +102,5 @@
 
 <path d="M276 677H316" class="arrowP"/><path d="M580 677H620" class="arrowP"/><path d="M884 677H924" class="arrowP"/><path d="M1258 677H1298" class="arrowP"/>
 
-<text x="54" y="835" font-size="17" fill="#4b5568">LLVM adds instrumentation during compilation. MSVC prepares the linked image with /PROFILE, then instruments and collects with Microsoft's coverage tool.</text>
+<text x="54" y="832" font-size="19" fill="#4b5568">LLVM adds instrumentation during compilation. MSVC prepares the linked image with /PROFILE, then instruments and collects with Microsoft's coverage tool.</text>
 </svg>
