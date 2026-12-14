@@ -24,17 +24,18 @@ collector and report format.
 - Windows 10/11
 - CMake 3.21 or newer
 - Ninja or Visual Studio 2026 (generator: `Visual Studio 18 2026`)
-- VS Code with CMake Tools and C/C++ extensions
+- VS Code with the CMake Tools `feature/coverage-runner` branch and C/C++ extensions
 - PowerShell 7 (`pwsh`) for the coverage runner
-- For LLVM: a local LLVM build containing `clang-cl.exe`, `llvm-profdata.exe`,
-  and `llvm-cov.exe`, including PE/COFF binary-ID support from
-  [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006)
+- For the LLVM backend only: a local LLVM build containing `clang-cl.exe`,
+  `llvm-profdata.exe`, and `llvm-cov.exe`, including PE/COFF binary-ID support
+  from [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006)
 - For MSVC: Visual Studio C++ Build Tools with the Code Coverage component
 
-For LLVM, provide a local `CMakeUserPresets.json` that selects your LLVM
-build, or set `CMAKE_CXX_COMPILER`, `CMAKECOVERAGE_LLVM_COV`, and
-`CMAKECOVERAGE_LLVM_PROFDATA` to the matching executables. Keep those
-machine-specific paths out of the tracked presets.
+For the LLVM backend, copy [`CMakeUserPresets.example.json`](CMakeUserPresets.example.json)
+to `CMakeUserPresets.json` in this directory and replace the three placeholder
+paths with the `clang-cl.exe`, `llvm-cov.exe`, and `llvm-profdata.exe` from your
+local LLVM build. This adds an `llvm-local` preset without changing the tracked
+`CMakePresets.json`. The actual `CMakeUserPresets.json` is ignored by Git.
 
 For MSVC, open VS Code from a Visual Studio Developer PowerShell so that
 `cl.exe` and the matching Visual Studio environment are available.
