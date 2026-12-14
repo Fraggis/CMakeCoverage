@@ -49,12 +49,11 @@ documentation, tests, and example visible in one workspace.
 The screenshots below show successful Test Explorer coverage runs with both
 backends.
 
-<p align="center">
+<div align="center">
   <img width="75%" alt="Side-by-side CMake Tools Test Explorer coverage results" src="https://github.com/user-attachments/assets/d39a19ff-bc61-4376-bbae-d26530db3bda" />
-  <br /><br />
+  <br />
   <sub><strong>Left:</strong> MSVC with the Visual Studio 2026 generator. <strong>Right:</strong> Clang/LLVM with Ninja.</sub>
-</p>
-
+</div>
 
 The example includes three tracked configure presets:
 
