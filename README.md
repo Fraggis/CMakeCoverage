@@ -47,10 +47,14 @@ recommends CMake Tools and C/C++, and points CMake Tools at
 documentation, tests, and example visible in one workspace.
 
 The screenshots below show successful Test Explorer coverage runs with both
-backends. **Left:** MSVC with the Visual Studio 2026 generator. **Right:**
-Clang/LLVM with Ninja.
+backends.
 
-<img width="100%" alt="Side-by-side CMake Tools Test Explorer coverage results: MSVC with Visual Studio 2026 on the left, and Clang/LLVM with Ninja on the right." src="https://github.com/user-attachments/assets/d39a19ff-bc61-4376-bbae-d26530db3bda" />
+<p align="center">
+  <img width="75%" alt="Side-by-side CMake Tools Test Explorer coverage results" src="https://github.com/user-attachments/assets/d39a19ff-bc61-4376-bbae-d26530db3bda" />
+</p>
+<p align="center">
+  <sub><strong>Left:</strong> MSVC with the Visual Studio 2026 generator. <strong>Right:</strong> Clang/LLVM with Ninja.</sub>
+</p>
 
 
 The example includes three tracked configure presets:
