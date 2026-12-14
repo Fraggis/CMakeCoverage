@@ -7,6 +7,7 @@ Windows. Run them from the repository root with PowerShell 7:
 pwsh -NoProfile -File tests/scripts/llvm-coverage-discovery.tests.ps1
 pwsh -NoProfile -File tests/scripts/llvm-coverage-report.tests.ps1
 pwsh -NoProfile -File tests/scripts/msvc-coverage-link.tests.ps1
+pwsh -NoProfile -File tests/scripts/msvc-coverage-lcov.tests.ps1
 pwsh -NoProfile -File tests/scripts/coverage-runner.tests.ps1
 ```
 
