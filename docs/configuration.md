@@ -2,9 +2,28 @@
 
 This document describes the consumer configuration contract for both coverage backends.
 
-## CMake Tools requirement
+## Requirements
 
-The VS Code Test Explorer workflow requires the CMake Tools coverage-runner integration and `${buildDirectory}` expansion. Until that support is included in a released CMake Tools version, use the [`feature/coverage-runner` development branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner). This requirement applies to both coverage backends.
+### General
+
+- CMake 3.21 or newer.
+
+### VS Code Test Explorer
+
+The documented VS Code Test Explorer workflow currently requires the CMake
+Tools coverage-runner integration and `${buildDirectory}` expansion. Until
+these changes are accepted upstream and included in a CMake Tools release, use
+the [`feature/coverage-runner` development branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner).
+This is a temporary workflow limitation, not a requirement for using
+CMakeCoverage from the command line.
+
+### MSVC backend
+
+- Windows and the Microsoft compiler (`cl.exe`).
+- A Visual Studio installation with Microsoft's **Code Coverage command-line tool** (`Microsoft.CodeCoverage.Console.exe`) installed.
+- PowerShell 7 (`pwsh`) for MSVC coverage collection and LCOV conversion.
+- A Debug configuration.
+- The Visual Studio or Ninja generator.
 
 ## Add CMakeCoverage to a project
 
@@ -57,17 +76,6 @@ cmake_coverage_register_test(
 ```
 
 The test must already have been declared with `add_test()`, and the target must be an executable. MSVC does not require this registration.
-
-## MSVC requirements
-
-The MSVC backend requires:
-
-- Windows and the Microsoft compiler (`cl.exe`).
-- CMake 3.21 or newer.
-- A Visual Studio installation with Microsoft's **Code Coverage command-line tool** (`Microsoft.CodeCoverage.Console.exe`) installed. This is a Visual Studio component, not a VS Code extension.
-- PowerShell 7 (`pwsh`) for collection and LCOV conversion.
-- A Debug configuration.
-- The Visual Studio or Ninja generator.
 
 The collector is discovered in the Visual Studio installation associated with the compiler. If automatic discovery does not find it, set `CMAKECOVERAGE_MSVC_CONSOLE` to the full path of `Microsoft.CodeCoverage.Console.exe`.
 
