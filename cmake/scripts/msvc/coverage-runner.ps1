@@ -18,8 +18,8 @@ $exitCodeFile = $null
 $ctestExitCode = $null
 $collectorExitCode = $null
 try {
-    if ($args.Count -lt 1 -or -not $env:CMAKE_TOOLS_COVERAGE_RESULT) {
-        throw 'Expected CMAKE_TOOLS_COVERAGE_RESULT and a CTest command line.'
+    if ($args.Count -lt 1) {
+        throw 'A CTest command line is required.'
     }
     $build = (Get-Location).Path
     $cache = Join-Path $build 'CMakeCache.txt'
@@ -67,9 +67,13 @@ try {
     if ($collectorExitCode -eq 0 -and $null -eq $ctestExitCode) {
         throw 'The collector completed, but CTest did not report an exit status.'
     }
-    $result = @{ ctestExitCode = $ctestExitCode; collectorExitCode = $collectorExitCode } | ConvertTo-Json -Compress
-    [IO.File]::WriteAllText($env:CMAKE_TOOLS_COVERAGE_RESULT, $result, [Text.UTF8Encoding]::new($false))
-    exit 0
+    if ($env:CMAKE_TOOLS_COVERAGE_RESULT) {
+        $result = @{ ctestExitCode = $ctestExitCode; collectorExitCode = $collectorExitCode } | ConvertTo-Json -Compress
+        [IO.File]::WriteAllText($env:CMAKE_TOOLS_COVERAGE_RESULT, $result, [Text.UTF8Encoding]::new($false))
+        exit 0
+    }
+    if ($collectorExitCode -ne 0) { exit 1 }
+    exit $ctestExitCode
 }
 catch {
     [Console]::Error.WriteLine("CMakeCoverage MSVC runner failed: $($_.Exception.Message)")
