@@ -20,6 +20,6 @@
   "cmake.preRunCoverageTarget": "cmake_coverage_clean",
   "cmake.postRunCoverageTarget": "cmake_coverage_report",
   "cmake.coverageInfoFiles": [
-    "${workspaceFolder}/examples/basic/out/build/llvm-ninja/coverage/coverage.info"
+    "${buildDirectory}/coverage/coverage.info"
   ]
 }
