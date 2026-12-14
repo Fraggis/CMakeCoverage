@@ -70,7 +70,8 @@ LLVM:
 cmake --preset llvm-ninja
 cmake --build --preset llvm-ninja
 cmake --build out/build/llvm-ninja --target cmake_coverage_clean
-ctest --preset llvm-ninja --output-on-failure
+ctest --test-dir out/build/llvm-ninja -R '^example\\.math$' --output-junit out/build/llvm-ninja/coverage/results/example.math.coverage.xml --output-on-failure
+ctest --test-dir out/build/llvm-ninja -R '^example\\.text$' --output-junit out/build/llvm-ninja/coverage/results/example.text.coverage.xml --output-on-failure
 cmake --build out/build/llvm-ninja --target cmake_coverage_report
 ```
 
@@ -80,7 +81,9 @@ MSVC Ninja:
 cmake --preset msvc-ninja
 cmake --build --preset msvc-ninja
 cmake --build out/build/msvc-ninja --target cmake_coverage_clean
-# Run CTest through the CMakeCoverage runner (see the repository VS Code setup).
+Push-Location out/build/msvc-ninja
+pwsh -NoProfile -File _deps/cmakecoverage-src/cmake/scripts/coverage-runner.ps1 ctest.exe --test-dir . --output-on-failure
+Pop-Location
 cmake --build out/build/msvc-ninja --target cmake_coverage_report
 ```
 
@@ -90,12 +93,15 @@ MSVC Visual Studio:
 cmake --preset msvc-vs
 cmake --build --preset msvc-vs
 cmake --build out/build/msvc-vs --config Debug --target cmake_coverage_clean
-# Run tests through CMake Tools Test Explorer with coverage.
+Push-Location out/build/msvc-vs
+pwsh -NoProfile -File _deps/cmakecoverage-src/cmake/scripts/coverage-runner.ps1 ctest.exe --test-dir . -C Debug --output-on-failure
+Pop-Location
 cmake --build out/build/msvc-vs --config Debug --target cmake_coverage_report
 ```
 
-The MSVC collector must wrap the CTest invocation; running CTest directly does
-not collect native coverage.
+For LLVM, each registered test needs its own JUnit result file. For MSVC, the
+package runner wraps the complete CTest invocation in the Microsoft collector;
+running CTest directly does not collect native coverage.
 
 ## Notes
 

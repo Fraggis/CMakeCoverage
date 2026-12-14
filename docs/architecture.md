@@ -95,9 +95,11 @@ CTest remains the source of truth for test selection and execution. Coverage
 collection wraps or integrates with the CTest invocation without replacing its
 selection semantics or hiding its exit status.
 
-CMake Tools integration is optional. The package may provide a common runner and
-stable pre/post targets, but command-line CMake/CTest and CI usage must work
-without VS Code.
+CMake Tools integration is optional. The package provides a common runner and
+stable pre/post targets, but command-line CMake/CTest usage must also work
+without VS Code. For LLVM, invoke each registered test separately with its own
+CTest JUnit output file. For MSVC, invoke CTest through the package runner so
+the Microsoft collector wraps the test run.
 
 ## Scope and build-tree isolation
 

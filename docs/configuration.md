@@ -102,3 +102,29 @@ For MSVC, run tests through the package runner so the Microsoft collector wraps 
 
 - LLVM: `CMAKECOVERAGE_LLVM_COV`, `CMAKECOVERAGE_LLVM_PROFDATA`, `CMAKECOVERAGE_LLVM_IGNORE_FILENAME_REGEX`.
 - MSVC: `CMAKECOVERAGE_MSVC_CONSOLE`.
+
+## Command-line test execution
+
+The package does not require VS Code to generate reports.
+
+For LLVM, run each registered test separately and write its JUnit result to the
+matching file under `CMAKECOVERAGE_TEST_RESULT_DIR`. For example, from a build
+directory named `build`:
+
+```powershell
+ctest --test-dir . -R '^unit.parser$' --output-junit coverage/results/unit.parser.coverage.xml --output-on-failure
+```
+
+Repeat this for each registered test that should contribute to the report,
+then build `cmake_coverage_report`.
+
+For MSVC, the collector must wrap CTest. From the build directory, invoke:
+
+```powershell
+pwsh -NoProfile -File _deps/cmakecoverage-src/cmake/scripts/coverage-runner.ps1 ctest.exe --test-dir . --output-on-failure
+```
+
+The runner reads the configured collector path from `CMakeCache.txt`, collects
+the CTest run, and returns CTest's exit code. Then build
+`cmake_coverage_report`. The same runner is used by CMake Tools through its
+coverage-runner protocol.
