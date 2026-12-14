@@ -37,7 +37,7 @@ foreach ($file in $files.Values) {
     if ($file.lines.Count -eq 0) { continue }
     [void]$lcov.Append("SF:$($file.path)`n")
     $functions = @($file.functions.GetEnumerator())
-    $usable = -not ($functions | Where-Object { $_.Value.ambiguous -or $_.Key -match '[,`r`n]' })
+    $usable = -not ($functions | Where-Object { $_.Value.ambiguous -or $_.Key -match '[,\r\n]' })
     if ($usable -and $functions.Count -gt 0) {
         foreach ($function in $functions) { [void]$lcov.Append("FN:$($function.Value.line),$($function.Key)`n") }
         foreach ($function in $functions) { [void]$lcov.Append("FNDA:$($function.Value.hits),$($function.Key)`n") }
