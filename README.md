@@ -20,8 +20,10 @@ backends for LLVM/Clang and MSVC.
 > The `clang-cl`, `llvm-profdata`, and `llvm-cov` executables must come from
 > that same build. The MSVC backend does not depend on this LLVM change.
 >
-> The MSVC backend also requires the Visual Studio Code Coverage component
-> and PowerShell 7; see [configuration requirements](docs/configuration.md).
+> The MSVC backend also requires the **Microsoft Code Coverage command-line tool**
+> (`Microsoft.CodeCoverage.Console.exe`) installed with Visual Studio, plus
+> PowerShell 7. This is a Visual Studio component, not a VS Code extension; see
+> [configuration requirements](docs/configuration.md).
 
 The repository is under active development. The public API and configuration
 are not yet considered stable.
