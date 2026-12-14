@@ -121,7 +121,7 @@ then build `cmake_coverage_report`.
 For MSVC, the collector must wrap CTest. From the build directory, invoke:
 
 ```powershell
-pwsh -NoProfile -File _deps/cmakecoverage-src/cmake/scripts/coverage-runner.ps1 ctest.exe --test-dir . --output-on-failure
+pwsh -NoProfile -File <CMakeCoverage-source>/cmake/scripts/coverage-runner.ps1 ctest.exe --test-dir . --output-on-failure
 ```
 
 The runner reads the configured collector path from `CMakeCache.txt`, collects

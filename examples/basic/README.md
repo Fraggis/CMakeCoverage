@@ -82,7 +82,7 @@ cmake --preset msvc-ninja
 cmake --build --preset msvc-ninja
 cmake --build out/build/msvc-ninja --target cmake_coverage_clean
 Push-Location out/build/msvc-ninja
-pwsh -NoProfile -File _deps/cmakecoverage-src/cmake/scripts/coverage-runner.ps1 ctest.exe --test-dir . --output-on-failure
+pwsh -NoProfile -File ../../../cmake/scripts/coverage-runner.ps1 ctest.exe --test-dir . --output-on-failure
 Pop-Location
 cmake --build out/build/msvc-ninja --target cmake_coverage_report
 ```
@@ -94,7 +94,7 @@ cmake --preset msvc-vs
 cmake --build --preset msvc-vs
 cmake --build out/build/msvc-vs --config Debug --target cmake_coverage_clean
 Push-Location out/build/msvc-vs
-pwsh -NoProfile -File _deps/cmakecoverage-src/cmake/scripts/coverage-runner.ps1 ctest.exe --test-dir . -C Debug --output-on-failure
+pwsh -NoProfile -File ../../../cmake/scripts/coverage-runner.ps1 ctest.exe --test-dir . -C Debug --output-on-failure
 Pop-Location
 cmake --build out/build/msvc-vs --config Debug --target cmake_coverage_report
 ```
