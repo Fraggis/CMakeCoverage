@@ -4,19 +4,17 @@ CMakeCoverage is a CMake/CTest coverage integration package for C++ projects.
 It provides one public CMake entry point and separate compiler-specific
 backends for LLVM/Clang and MSVC.
 
-> [!IMPORTANT]
-> **The VS Code CMake Tools changes are mandatory for the documented
-> Test Explorer workflow.** Use the
-> [CMake Tools `feature/coverage-runner` branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner),
-> which adds the coverage-runner integration and the
-> `${buildDirectory}` variable used to locate reports in the active build
-> directory. Without these changes, the repository's VS Code coverage workflow
-> will not work.
->
-> The MSVC backend also requires the **Microsoft Code Coverage command-line tool**
-> (`Microsoft.CodeCoverage.Console.exe`) installed with Visual Studio, plus
-> PowerShell 7. This is a Visual Studio component, not a VS Code extension; see
-> [configuration requirements](docs/configuration.md).
+## Requirements
+
+- CMake 3.21 or newer.
+- Backend-specific tools are listed in the [configuration requirements](docs/configuration.md).
+
+The documented VS Code Test Explorer workflow currently requires the
+[CMake Tools `feature/coverage-runner` branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner).
+These changes are intended as a temporary measure until the integration is
+accepted upstream and included in a CMake Tools release. This limitation
+affects the VS Code Test Explorer workflow only; the command-line workflow does
+not depend on it.
 
 The repository is under active development. The public API and configuration
 are not yet considered stable.
