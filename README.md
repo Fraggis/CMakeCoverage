@@ -7,6 +7,31 @@ backends for LLVM/Clang and MSVC.
 The repository is under active development. The public API and configuration
 are not yet considered stable.
 
+## How the backends work
+
+The two backends use different instrumentation and collection models.
+
+**LLVM / Clang — compile-time instrumentation**
+
+LLVM instruments code during compilation using `-fprofile-instr-generate` and
+`-fcoverage-mapping`. The runtime support is linked into the executable. When
+tests run, the instrumented code writes raw profile data (`.profraw` files).
+LLVM's `llvm-profdata` and `llvm-cov` tools process that data into coverage
+reports.
+
+**MSVC — post-link instrumentation**
+
+MSVC uses the `/PROFILE` linker option to prepare the executable for profiling.
+After linking, `Microsoft.CodeCoverage.Console` instruments the resulting
+binary. The same tool collects coverage while tests execute, and the collected
+data is converted into reports.
+
+In short, LLVM adds instrumentation as part of compilation, whereas MSVC
+instruments the linked binaries and uses Microsoft's collector during test
+execution.
+
+![LLVM and MSVC coverage instrumentation workflows](docs/images/backend-workflows.svg)
+
 ## Repository layout
 
 - `cmake/` — package implementation.
