@@ -41,6 +41,9 @@ endif()
 add_subdirectory(unrelated)
 add_subdirectory(scoped)
 cmake_coverage_enable()
+if(ENABLE_TWICE)
+    cmake_coverage_enable()
+endif()
 '@.Replace('@MODULE@', $module) | Set-Content -LiteralPath (Join-Path $source 'CMakeLists.txt')
     @'
 add_test(NAME outside.sibling COMMAND test_command -E true)
@@ -68,6 +71,8 @@ endif()
     $cases = @(
         @{ name = 'default'; outside = 'ON' }
         @{ name = 'default-unregistered'; outside = 'OFF'; error = 'LLVM coverage tests must be registered with cmake_coverage_register_test(): outside.parent;outside.sibling' }
+        @{ name = 'invalid-backend'; backend = 'NOT_A_BACKEND'; error = "Invalid CMAKECOVERAGE_BACKEND='NOT_A_BACKEND'" }
+        @{ name = 'enable-twice'; enableTwice = 'ON'; error = 'cmake_coverage_enable() may only be called once per build.' }
         @{ name = 'scoped'; discoveryRoot = $scoped }
         @{ name = 'relative'; discoveryRoot = '.' }
         @{ name = 'scoped-registered-outside'; discoveryRoot = $scoped; outside = 'ON' }
@@ -106,6 +111,12 @@ endif()
             if ($case.ContainsKey($registration)) {
                 $arguments += "-DREGISTER_$($registration.ToUpperInvariant())=$($case[$registration])"
             }
+        }
+        if ($case.ContainsKey('backend')) {
+            $arguments += "-DCMAKECOVERAGE_BACKEND=$($case.backend)"
+        }
+        if ($case.ContainsKey('enableTwice')) {
+            $arguments += "-DENABLE_TWICE=$($case.enableTwice)"
         }
         if ($case.ContainsKey('discoveryRoot')) {
             $arguments += "-DCMAKECOVERAGE_TEST_DISCOVERY_ROOT:STRING=$($case.discoveryRoot)"
