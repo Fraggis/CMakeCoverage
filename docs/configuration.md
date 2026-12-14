@@ -75,9 +75,9 @@ MSVC produces LCOV line and function coverage. Branch coverage is not available 
 
 ## LLVM toolchain on Windows
 
-The LLVM compiler and coverage utilities must come from the same LLVM build. For Windows PE/COFF coverage, that build must include PE image binary-ID support from [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006).
+The compiler and coverage utilities must come from the same local LLVM build. For Windows PE/COFF coverage, that build must include image binary-ID support from [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006). The tracked example preset selects the standard `clang-cl` executable name; make sure it and `llvm-cov` and `llvm-profdata` resolve to that same build.
 
-The compiler and both coverage utilities must come from the same local LLVM build. Keep machine-specific paths out of tracked presets: put them in an untracked `CMakeUserPresets.json`, or pass the tool paths through the `CMAKECOVERAGE_LLVM_COV` and `CMAKECOVERAGE_LLVM_PROFDATA` cache variables. The tracked example preset selects the standard `clang-cl` executable name; make sure that compiler and the two utilities resolve to the matching build.
+Keep machine-specific paths out of tracked presets: put them in an untracked `CMakeUserPresets.json`, or pass the tool paths through the `CMAKECOVERAGE_LLVM_COV` and `CMAKECOVERAGE_LLVM_PROFDATA` cache variables.
 
 ## Common targets and output
 
