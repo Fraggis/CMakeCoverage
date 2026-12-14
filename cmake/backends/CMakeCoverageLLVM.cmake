@@ -57,6 +57,25 @@ function(_cmake_coverage_register_llvm_test)
             "Coverage test '${ARG_NAME}' must be added with add_test() before registration."
         )
     endif()
+    # Registered test names become JUnit filenames and CMake list elements.
+    # Restrict them to portable filename stems so the CLI and CMake Tools
+    # workflows interpret the same test identity on every supported platform.
+    if(ARG_NAME MATCHES "[/\\\\:;<>\\"|?*]" OR
+            ARG_NAME MATCHES "[[:cntrl:]]" OR ARG_NAME MATCHES "[. ]$")
+        message(FATAL_ERROR
+            "Coverage test name '${ARG_NAME}' contains characters that cannot be "
+            "used in a portable JUnit result filename. Avoid path separators, "
+            "Windows-invalid filename characters, control characters, semicolons, "
+            "and trailing dots or spaces."
+        )
+    endif()
+    string(REGEX MATCH "^[^.]+" _device_name "${ARG_NAME}")
+    string(TOUPPER "${_device_name}" _device_name)
+    if(_device_name MATCHES "^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$")
+        message(FATAL_ERROR
+            "Coverage test name '${ARG_NAME}' uses a reserved Windows device name."
+        )
+    endif()
     if(NOT TARGET "${ARG_TARGET}")
         message(FATAL_ERROR
             "Coverage test '${ARG_NAME}' must invoke a CMake executable target "
