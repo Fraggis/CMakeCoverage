@@ -9,12 +9,11 @@ backends for LLVM/Clang and MSVC.
 - CMake 3.21 or newer.
 - Backend-specific tools are listed in the [configuration requirements](docs/configuration.md).
 
-The documented VS Code Test Explorer workflow currently requires the
-[CMake Tools `feature/coverage-runner` branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner).
-These changes are intended as a temporary measure until the integration is
-accepted upstream and included in a CMake Tools release. This limitation
-affects the VS Code Test Explorer workflow only; the command-line workflow does
-not depend on it.
+The VS Code Test Explorer workflow currently requires the
+[CMake Tools `feature/coverage-runner` development branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner).
+This is a temporary requirement while the coverage-runner integration is
+developed for potential upstream inclusion. The command-line workflows do not
+require this CMake Tools integration.
 
 The repository is under active development. The public API and configuration
 are not yet considered stable.
