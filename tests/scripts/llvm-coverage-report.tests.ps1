@@ -109,7 +109,7 @@ goto next
         Set-Content -LiteralPath $env:LLVM_REPORT_TEST_COV_ARGS -Value ''
         $diagnostic = & cmake "-DCOVERAGE_BUILD_DIR=$directory" `
             "-DCOVERAGE_PROFILE_DIR=$profiles" `
-            "-DCOVERAGE_TEST_RESULT_DIR=$results" `
+            "-DCOVERAGE_TEST_RESULT_DIR=$results" "-DCOVERAGE_REGISTERED_TESTS=$testName" `
             "-DCOVERAGE_REPORT_FILE=$report" `
             "-DCOVERAGE_PROFILE_FILE=$directory\coverage.profdata" `
             '-DCOVERAGE_CONFIG=Debug' "-DCOVERAGE_CTEST_COMMAND=$ctest" `
