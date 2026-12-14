@@ -4,6 +4,26 @@ CMakeCoverage is a CMake/CTest coverage integration package for C++ projects.
 It provides one public CMake entry point and separate compiler-specific
 backends for LLVM/Clang and MSVC.
 
+> [!IMPORTANT]
+> **The current workflow requires two changes that are not yet part of the
+> standard toolchain releases:**
+>
+> - **LLVM:** a locally built LLVM toolchain containing the PE/COFF image
+>   build-ID support from [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006).
+>   The `clang-cl`, `llvm-profdata`, and `llvm-cov` executables must come from
+>   that same LLVM build.
+> - **VS Code CMake Tools:** the coverage-runner support and
+>   `${buildDirectory}` variable from the
+>   [CMake Tools `feature/coverage-runner` branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner).
+>   The runner integration is required for Test Explorer coverage collection;
+>   the variable lets the workspace locate the report in the active build
+>   directory.
+>
+> Until these changes are available in the corresponding upstream releases,
+> use those development versions. The MSVC backend also requires the Visual
+> Studio Code Coverage component and PowerShell 7; see
+> [configuration requirements](docs/configuration.md).
+
 The repository is under active development. The public API and configuration
 are not yet considered stable.
 
@@ -64,13 +84,6 @@ The example includes three tracked configure presets:
 - **MSVC native coverage (Ninja)** — uses the MSVC compiler with Ninja.
 - **MSVC native coverage (Visual Studio 2026)** — uses the Visual Studio 2026
   generator and MSBuild instrumentation.
-
-For LLVM development before the required change is available in a released
-LLVM toolchain, install the CMakeCoverage user configuration from
-[DeveloperEnvironment.Configurations](https://github.com/Fraggis/DeveloperEnvironment.Configurations).
-It deploys a separate user preset that points to a locally built LLVM compiler
-and its matching coverage tools. Machine-specific tool paths stay out of the
-tracked presets.
 
 Configure and build using the CMake Tools status-bar actions. Run tests from
 the CMake Tools Test Explorer with coverage and generate a report using
