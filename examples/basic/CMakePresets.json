@@ -8,7 +8,7 @@
   "configurePresets": [
     {
       "name": "llvm-ninja",
-      "displayName": "LLVM coverage (Ninja)",
+      "displayName": "LLVM coverage (Ninja, requires LLVM PR #250006)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/out/build/llvm-ninja",
       "cacheVariables": {
