@@ -67,8 +67,7 @@ recommends CMake Tools and C/C++, and points CMake Tools at
 `examples/basic` as the active CMake project. This keeps the package source,
 documentation, tests, and example visible in one workspace.
 
-The screenshots below show successful Test Explorer coverage runs with both
-backends.
+Successful Test Explorer coverage runs for both backends are included below.
 
 <div align="center">
   <img width="75%" alt="Side-by-side CMake Tools Test Explorer coverage results" src="https://github.com/user-attachments/assets/d39a19ff-bc61-4376-bbae-d26530db3bda" />
@@ -77,11 +76,12 @@ backends.
 </div>
 <br />
 
-The screenshots show the same example project and tests in the VS Code CMake
-Tools Test Explorer. The **Statement**, **Function**, and **Branch** columns
-summarize different kinds of coverage: whether executable source statements
-ran, whether functions were entered, and whether control-flow branches (such
-as the two outcomes of an `if`) were taken.
+Both views show the same example project and tests in the VS Code CMake Tools
+Test Explorer. The **Statement** column represents statement coverage, which
+in this view is effectively line coverage: it indicates whether executable
+source lines containing statements were executed. **Function** coverage shows
+whether functions were entered, while **Branch** coverage shows whether
+control-flow outcomes (such as the two sides of an `if`) were taken.
 
 The two views look different because the backends do not produce identical
 coverage data. LLVM's `llvm-cov` report includes statement, function, and
