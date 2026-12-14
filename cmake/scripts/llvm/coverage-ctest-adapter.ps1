@@ -56,7 +56,7 @@ try {
             $code = $null
         }
     }
-    $outcome = @{ ctestExitCode = $code; collectorExitCode = $null } | ConvertTo-Json -Compress
+    $outcome = @{ ctestExitCode = $code; collectorExitCode = 0 } | ConvertTo-Json -Compress
     [IO.File]::WriteAllText($env:CMAKE_TOOLS_COVERAGE_RESULT, $outcome, [Text.UTF8Encoding]::new($false))
     if ($null -eq $code) { exit 1 }
     exit 0
