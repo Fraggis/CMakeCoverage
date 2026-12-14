@@ -60,7 +60,7 @@ function(_cmake_coverage_register_llvm_test)
     # Registered test names become JUnit filenames and CMake list elements.
     # Restrict them to portable filename stems so the CLI and CMake Tools
     # workflows interpret the same test identity on every supported platform.
-    if(ARG_NAME MATCHES "[/\\\\:;<>\\"|?*]" OR
+    if(ARG_NAME MATCHES "[/\\\\:;<>\"|?*]" OR
             ARG_NAME MATCHES "[[:cntrl:]]" OR ARG_NAME MATCHES "[. ]$")
         message(FATAL_ERROR
             "Coverage test name '${ARG_NAME}' contains characters that cannot be "
