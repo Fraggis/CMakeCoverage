@@ -64,7 +64,7 @@ The MSVC backend requires:
 
 - Windows and the Microsoft compiler (`cl.exe`).
 - CMake 3.21 or newer.
-- The Visual Studio Code Coverage component, providing `Microsoft.CodeCoverage.Console.exe`.
+- A Visual Studio installation with Microsoft's **Code Coverage command-line tool** (`Microsoft.CodeCoverage.Console.exe`) installed. This is a Visual Studio component, not a VS Code extension.
 - PowerShell 7 (`pwsh`) for collection and LCOV conversion.
 - A Debug configuration.
 - The Visual Studio or Ninja generator.
