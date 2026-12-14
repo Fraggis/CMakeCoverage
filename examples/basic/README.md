@@ -29,7 +29,7 @@ collector and report format.
 - For the LLVM backend only: a local LLVM build containing `clang-cl.exe`,
   `llvm-profdata.exe`, and `llvm-cov.exe`, including PE/COFF binary-ID support
   from [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006)
-- For MSVC: Visual Studio C++ Build Tools with the Code Coverage component
+- For MSVC: a Visual Studio C++ Build Tools installation with Microsoft's Code Coverage command-line tool (`Microsoft.CodeCoverage.Console.exe`) installed
 
 For the LLVM backend, copy [`CMakeUserPresets.example.json`](CMakeUserPresets.example.json)
 to `CMakeUserPresets.json` in this directory and replace the three placeholder
