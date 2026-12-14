@@ -38,16 +38,7 @@ function(_cmake_coverage_detect_compiler output_variable)
     set("${output_variable}" "${_backend}" PARENT_SCOPE)
 endfunction()
 
-function(cmake_coverage_enable)
-    if(ARGC GREATER 0)
-        message(FATAL_ERROR "cmake_coverage_enable() takes no arguments.")
-    endif()
-
-    get_property(_already_enabled GLOBAL PROPERTY _CMAKECOVERAGE_ENABLED)
-    if(_already_enabled)
-        message(FATAL_ERROR "cmake_coverage_enable() may only be called once per build.")
-    endif()
-
+function(_cmake_coverage_resolve_backend output_variable)
     set(CMAKECOVERAGE_BACKEND "AUTO" CACHE STRING
         "Coverage backend: AUTO, LLVM, or MSVC."
     )
@@ -84,6 +75,29 @@ function(cmake_coverage_enable)
         message(FATAL_ERROR
             "The MSVC coverage backend requires the Microsoft compiler (cl.exe) "
             "for every enabled language. Detected compiler IDs: ${_compiler_ids}."
+        )
+    endif()
+
+    set("${output_variable}" "${_backend}" PARENT_SCOPE)
+endfunction()
+
+function(cmake_coverage_enable)
+    if(ARGC GREATER 0)
+        message(FATAL_ERROR "cmake_coverage_enable() takes no arguments.")
+    endif()
+
+    get_property(_already_enabled GLOBAL PROPERTY _CMAKECOVERAGE_ENABLED)
+    if(_already_enabled)
+        message(FATAL_ERROR "cmake_coverage_enable() may only be called once per build.")
+    endif()
+
+    _cmake_coverage_resolve_backend(_backend)
+    get_property(_registered_tests GLOBAL PROPERTY _CMAKECOVERAGE_LLVM_REGISTERED_TESTS)
+    if(_backend STREQUAL "MSVC" AND _registered_tests)
+        message(FATAL_ERROR
+            "LLVM tests were registered with cmake_coverage_register_test(), but "
+            "CMAKECOVERAGE_BACKEND selects MSVC. Remove the LLVM registrations; "
+            "MSVC collects coverage around the CTest invocation."
         )
     endif()
 
@@ -134,10 +148,14 @@ endfunction()
 
 function(cmake_coverage_register_test)
     get_property(_backend GLOBAL PROPERTY _CMAKECOVERAGE_BACKEND)
-    if(_backend AND NOT _backend STREQUAL "LLVM")
+    if(NOT _backend)
+        _cmake_coverage_resolve_backend(_backend)
+    endif()
+    if(NOT _backend STREQUAL "LLVM")
         message(FATAL_ERROR
-            "cmake_coverage_register_test() is currently an LLVM-only capability; "
-            "the MSVC backend collects coverage around the CTest invocation."
+            "cmake_coverage_register_test() is an LLVM-only capability; "
+            "the selected backend is ${_backend}. MSVC collects coverage "
+            "around the CTest invocation and does not require per-test registration."
         )
     endif()
 
