@@ -77,11 +77,9 @@ Successful Test Explorer coverage runs for both backends are included below.
 <br />
 
 Both views show the same example project and tests in the VS Code CMake Tools
-Test Explorer. The **Statement** column represents statement coverage, which
-in this view is effectively line coverage: it indicates whether executable
-source lines containing statements were executed. **Function** coverage shows
-whether functions were entered, while **Branch** coverage shows whether
-control-flow outcomes (such as the two sides of an `if`) were taken.
+Test Explorer. **Statement** coverage tells you whether a line of code was executed;
+**Branch** coverage tells you whether all paths through decisions were
+exercised. **Function** coverage shows whether functions were entered.
 
 The two views look different because the backends do not produce identical
 coverage data. LLVM's `llvm-cov` report includes statement, function, and
