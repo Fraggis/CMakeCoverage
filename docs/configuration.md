@@ -10,12 +10,11 @@ This document describes the consumer configuration contract for both coverage ba
 
 ### VS Code Test Explorer
 
-The documented VS Code Test Explorer workflow currently requires the CMake
-Tools coverage-runner integration and `${buildDirectory}` expansion. Until
-these changes are accepted upstream and included in a CMake Tools release, use
-the [`feature/coverage-runner` development branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner).
-This is a temporary workflow limitation, not a requirement for using
-CMakeCoverage from the command line.
+The VS Code Test Explorer workflow currently requires the
+[CMake Tools `feature/coverage-runner` development branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner).
+This is a temporary requirement while the coverage-runner integration is
+developed for potential upstream inclusion. The command-line workflows do not
+require this CMake Tools integration.
 
 ### MSVC backend
 
