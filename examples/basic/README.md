@@ -31,10 +31,10 @@ collector and report format.
   [LLVM PR #250006](https://github.com/llvm/llvm-project/pull/250006)
 - For MSVC: Visual Studio C++ Build Tools with the Code Coverage component
 
-For LLVM, install the CMakeCoverage user configuration from
-[DeveloperEnvironment.Configurations](https://github.com/Fraggis/DeveloperEnvironment.Configurations)
-to deploy the local-toolchain user preset. Edit its paths if your LLVM build is
-in a different location.
+For LLVM, provide a local `CMakeUserPresets.json` that selects your LLVM
+build, or set `CMAKE_CXX_COMPILER`, `CMAKECOVERAGE_LLVM_COV`, and
+`CMAKECOVERAGE_LLVM_PROFDATA` to the matching executables. Keep those
+machine-specific paths out of the tracked presets.
 
 For MSVC, open VS Code from a Visual Studio Developer PowerShell so that
 `cl.exe` and the matching Visual Studio environment are available.
