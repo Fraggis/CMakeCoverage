@@ -26,10 +26,10 @@ branch-coverage measurements.
 - CMake 3.21 or newer
 - Ninja or Visual Studio 2026 (generator: `Visual Studio 18 2026`)
 - For the VS Code Test Explorer workflow: VS Code with the CMake Tools
-  `feature/coverage-runner` branch and the C/C++ extensions. This is a
-  temporary requirement until the changes are accepted upstream and included
-  in a CMake Tools release; the command-line workflow does not require this
-  integration.
+  `feature/coverage-runner` development branch and the C/C++ extensions. This
+  is a temporary requirement while the coverage-runner integration is
+  developed for potential upstream inclusion. The command-line workflows do
+  not require this CMake Tools integration.
 - For MSVC: a Visual Studio C++ Build Tools installation with Microsoft's
   Code Coverage command-line tool (`Microsoft.CodeCoverage.Console.exe`).
 - For MSVC: PowerShell 7 (`pwsh`) for coverage collection and LCOV conversion.
