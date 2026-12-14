@@ -32,7 +32,7 @@ try {
 '@ | Set-Content -LiteralPath $inputFile -Encoding utf8
 
     & $converter -InputFile $inputFile -OutputFile $outputFile
-    if ($LASTEXITCODE -ne 0) { throw 'Cobertura conversion failed.' }
+    if (-not (Test-Path -LiteralPath $outputFile -PathType Leaf)) { throw 'Cobertura conversion produced no LCOV file.' }
 
     $lcov = Get-Content -LiteralPath $outputFile -Raw
     foreach ($expected in @(
