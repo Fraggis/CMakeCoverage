@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   powershell-tests:
-    name: PowerShell tests (CMake \${{ matrix.cmake_version }})
+    name: PowerShell tests (CMake ${{ matrix.cmake_version }})
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -31,7 +31,7 @@ jobs:
       - name: Install CMake
         uses: lukka/get-cmake@latest
         with:
-          cmakeVersion: \${{ matrix.cmake_version }}
+          cmakeVersion: ${{ matrix.cmake_version }}
 
       - name: Show tool versions
         shell: pwsh
