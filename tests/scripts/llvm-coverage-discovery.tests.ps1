@@ -93,7 +93,7 @@ endif()
     # Names used as JUnit filenames must reject path separators and other
     # characters that are not portable across the supported platforms.
     $unsafeNameBuild = Join-Path $directory 'unsafe-test-name'
-    $diagnostic = & cmake -S $source -B $unsafeNameBuild -DREGISTER_OUTSIDE=ON -DTEST_NAME=unsafe/name 2>&1
+    $diagnostic = & cmake -S $source -B $unsafeNameBuild -G Ninja -DREGISTER_OUTSIDE=ON -DTEST_NAME=unsafe/name 2>&1
     $message = (($diagnostic -join ' ') -replace '\\s+', ' ').Trim()
     if ($LASTEXITCODE -eq 0 -or -not $message.Contains('portable JUnit result filename')) {
         throw "Unsafe coverage test name was not rejected: $message"
@@ -102,7 +102,7 @@ endif()
     # Registration must reject MSVC before enablement, not silently
     # accept an LLVM-only registration based on call order.
     $msvcBuild = Join-Path $directory 'msvc-registration-before-enable'
-    $diagnostic = & cmake -S $source -B $msvcBuild -DREGISTER_OUTSIDE=ON `
+    $diagnostic = & cmake -S $source -B $msvcBuild -G Ninja -DREGISTER_OUTSIDE=ON `
         -DTEST_COMPILER_ID=MSVC -DCMAKECOVERAGE_BACKEND=MSVC 2>&1
     $message = (($diagnostic -join ' ') -replace '\s+', ' ').Trim()
     if ($LASTEXITCODE -eq 0 -or
@@ -112,7 +112,7 @@ endif()
 
     foreach ($case in $cases) {
         $build = Join-Path $directory $case.name
-        $arguments = @('-S', $source, '-B', $build,
+        $arguments = @('-S', $source, '-B', $build, '-G', 'Ninja',
             '-DREGISTER_OUTSIDE=OFF', '-DREGISTER_INSIDE=ON', '-DREGISTER_NESTED=ON')
         foreach ($registration in @('outside', 'inside', 'nested')) {
             if ($case.ContainsKey($registration)) {
@@ -213,7 +213,7 @@ endif()
         -not (Test-Path (Join-Path $resultDir 'unrelated.xml'))) {
         throw "Coverage clean did not remove only its own previous data: $diagnostic"
     }
-    $diagnostic = & cmake -S $source -B $build 2>&1
+    $diagnostic = & cmake -S $source -B $build -G Ninja 2>&1
     if ($LASTEXITCODE -ne 0) { throw "Reconfiguration failed: $diagnostic" }
     $diagnostic = & cmake --build $build --config Debug --target cmake_coverage_report 2>&1
     if ($LASTEXITCODE -eq 0 -or ($diagnostic -join ' ') -notmatch 'No open coverage session') {
