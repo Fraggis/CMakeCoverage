@@ -6,6 +6,7 @@ $source = Join-Path $root 'examples\basic'
 $runner = Join-Path $root 'cmake\scripts\coverage-runner.ps1'
 $build = Join-Path ([IO.Path]::GetTempPath()) ("cmakecoverage-vs-integration-{0}" -f [guid]::NewGuid())
 $configuration = 'Debug'
+. (Join-Path $PSScriptRoot 'VisualStudioEnvironment.ps1')
 
 function Invoke-CheckedCommand {
     param(
@@ -23,10 +24,8 @@ function Invoke-CheckedCommand {
 }
 
 try {
+    Initialize-CMakeCoverageVisualStudioEnvironment
     $visualStudioVersion = $env:VisualStudioVersion
-    if (-not $visualStudioVersion) {
-        throw 'VisualStudioVersion is not set. Run this test from a Visual Studio developer environment.'
-    }
 
     $majorVersion = [int]($visualStudioVersion -split '\.')[0]
     $generator = switch ($majorVersion) {
