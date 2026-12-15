@@ -6,7 +6,7 @@ This document describes the consumer configuration contract for both coverage ba
 
 ### General
 
-- CMake 3.21 or newer.
+- CMake 3.27 or newer.
 
 ### VS Code Test Explorer
 

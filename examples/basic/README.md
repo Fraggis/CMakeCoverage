@@ -23,7 +23,7 @@ branch-coverage measurements.
 ## Prerequisites
 
 - Windows 10/11
-- CMake 3.21 or newer
+- CMake 3.27 or newer
 - Ninja or Visual Studio 2026 (generator: `Visual Studio 18 2026`)
 - For the VS Code Test Explorer workflow: VS Code with the CMake Tools
   `feature/coverage-runner` development branch and the C/C++ extensions. This

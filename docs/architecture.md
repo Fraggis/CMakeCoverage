@@ -114,9 +114,9 @@ documents otherwise.
 
 ## Compatibility and support policy
 
-The initial minimum CMake version is 3.21, matching the existing workflows'
-use of CTest JUnit output. Supported compiler, generator, configuration, and
-collector combinations are backend-specific and must be tested independently.
+The minimum CMake version is 3.27, which supports generator expressions in
+MSVC linker-launcher properties. Supported compiler, generator, configuration,
+and collector combinations are backend-specific and must be tested independently.
 
 The common report target means "generate the reports supported by this
 backend"; it does not promise identical report formats or coverage metrics

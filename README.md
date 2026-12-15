@@ -6,7 +6,7 @@ separate compiler-specific backends for LLVM/Clang and MSVC.
 
 ## Requirements
 
-- CMake 3.21 or newer.
+- CMake 3.27 or newer.
 - Backend-specific tools are listed in the [configuration requirements](docs/configuration.md).
 
 The VS Code Test Explorer workflow currently requires the

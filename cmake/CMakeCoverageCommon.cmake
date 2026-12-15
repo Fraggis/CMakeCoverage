@@ -1,16 +1,15 @@
 include_guard(GLOBAL)
 
+# MSVC linker-launcher properties use generator expressions.
+if(CMAKE_VERSION VERSION_LESS 3.27)
+    message(FATAL_ERROR
+        "CMakeCoverage requires CMake 3.27 or newer; found ${CMAKE_VERSION}."
+    )
+endif()
+
 # Load the LLVM registration helper so tests can be registered before
 # cmake_coverage_enable() performs backend setup.
 include("${CMAKE_CURRENT_LIST_DIR}/backends/CMakeCoverageLLVM.cmake")
-
-# CMakeCoverage requires CTest's JUnit output support, used by the coverage
-# runners to identify the tests executed in a coverage invocation.
-if(CMAKE_VERSION VERSION_LESS 3.21)
-    message(FATAL_ERROR
-        "CMakeCoverage requires CMake 3.21 or newer; found ${CMAKE_VERSION}."
-    )
-endif()
 
 function(_cmake_coverage_detect_compiler output_variable)
     set(_compiler_ids)
