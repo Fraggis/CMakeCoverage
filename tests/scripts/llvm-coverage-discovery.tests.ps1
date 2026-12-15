@@ -146,6 +146,11 @@ endif()
         if ($exitCode -ne 0) {
             throw "Case '$($case.name)' failed to configure: $message"
         }
+        if ($case.name -eq 'scoped-registered-outside' -and
+            ($message -notmatch 'outside the configured discovery scope' -or
+             $message -notmatch 'Manually instrument these targets')) {
+            throw "Out-of-scope registrations did not produce the manual-instrumentation warning: $message"
+        }
         if ($case.name -eq 'default') {
             $cache = Get-Content -LiteralPath (Join-Path $build 'CMakeCache.txt') -Raw
             if (-not $cache.Contains("CMAKECOVERAGE_TEST_DISCOVERY_ROOT:PATH=$($source.Replace('\', '/'))")) {
