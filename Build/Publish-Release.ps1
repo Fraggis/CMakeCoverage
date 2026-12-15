@@ -3,10 +3,12 @@
 Validate, test, and prepare an annotated CMakeCoverage release tag.
 .DESCRIPTION
 Actual releases require a clean main branch synchronized with the configured
-versioning starts at 1.0.0, then increments the minor component of the highest
-canonical vMAJOR.MINOR.PATCH tag. -Version overrides the selection. CHANGELOG.md
-must already contain the matching heading. -Push publishes only the tag, which
-triggers CI for the exact tagged commit. The script never pushes or modifies main.
+remote. -WhatIf may be run from any branch and warns when those release-only
+conditions are not met. Automatic versioning starts at 1.0.0, then increments
+the minor component of the highest canonical vMAJOR.MINOR.PATCH tag. -Version
+overrides the selection. CHANGELOG.md must already contain the matching heading.
+-Push publishes only the tag, which triggers CI for the exact tagged commit.
+The script never pushes or modifies main.
 #>
 #Requires -Version 7.0
 [CmdletBinding(SupportsShouldProcess)]
@@ -42,7 +44,7 @@ if (@(Invoke-Git @('status','--porcelain=v1','--untracked-files=all')).Count) { 
 $null = Invoke-Git @('remote','get-url',$Remote)
 $refs = @(Invoke-Git @('ls-remote','--refs',$Remote,'refs/heads/main','refs/tags/v*'))
 $remoteMain = @($refs | Where-Object { ($_ -split '\s+')[1] -eq 'refs/heads/main' })
-if ($remoteMain.Count -ne 1 -or ($remoteMain[0] -split '\\s+')[0] -cne $head) {
+if ($remoteMain.Count -ne 1 -or ($remoteMain[0] -split '\s+')[0] -cne $head) {
     if ($WhatIfPreference) { Write-Warning "Dry run is not based on the current '$Remote' main commit; an actual release requires them to match." }
     else { throw "Remote '$Remote' main must match HEAD." }
 }
