@@ -109,6 +109,10 @@ function(_cmake_coverage_register_llvm_test)
     list(APPEND _updated_environment "LLVM_PROFILE_FILE=${_test_profile_dir}/%p.profraw")
     set_property(TEST "${ARG_NAME}" PROPERTY ENVIRONMENT "${_updated_environment}")
     set_property(GLOBAL APPEND PROPERTY _CMAKECOVERAGE_LLVM_REGISTERED_TESTS "${ARG_NAME}")
+    string(SHA256 _test_id "${ARG_NAME}")
+    set_property(GLOBAL PROPERTY
+        "_CMAKECOVERAGE_LLVM_TEST_TARGET_${_test_id}" "${ARG_TARGET}"
+    )
 endfunction()
 
 function(_cmake_coverage_enable_llvm)
@@ -160,6 +164,29 @@ function(_cmake_coverage_enable_llvm)
 
     # Instrument all targets already configured inside the discovery scope.
     _cmake_coverage_collect_targets("${_discovery_directory}" _scope_targets)
+
+    # Registrations remain global for compatibility, but targets outside the
+    # discovery scope are not covered by automatic instrumentation.
+    set(_uninstrumented_tests)
+    foreach(_test IN LISTS _registered_tests)
+        string(SHA256 _test_id "${_test}")
+        get_property(_test_target GLOBAL PROPERTY
+            "_CMAKECOVERAGE_LLVM_TEST_TARGET_${_test_id}"
+        )
+        if(NOT _test_target IN_LIST _scope_targets)
+            list(APPEND _uninstrumented_tests "${_test}")
+        endif()
+    endforeach()
+    if(_uninstrumented_tests)
+        message(WARNING
+            "The following registered LLVM coverage tests use targets outside "
+            "CMAKECOVERAGE_TEST_DISCOVERY_ROOT and will not be automatically "
+            "instrumented: ${_uninstrumented_tests}. Manually instrument these "
+            "targets if they should contribute coverage. Tests that produce no "
+            "profile are excluded from the coverage report."
+        )
+    endif()
+
     foreach(_target IN LISTS _scope_targets)
         get_target_property(_type "${_target}" TYPE)
         if(_type STREQUAL "INTERFACE_LIBRARY" OR _type STREQUAL "UTILITY")
@@ -232,6 +259,7 @@ function(_cmake_coverage_enable_llvm)
             "-DCOVERAGE_PROFILE_DIR=${_profile_dir}"
             "-DCOVERAGE_TEST_RESULT_DIR=${_result_dir}"
             "-DCOVERAGE_REGISTERED_TESTS=${_registered_tests}"
+            "-DCOVERAGE_UNINSTRUMENTED_TESTS=${_uninstrumented_tests}"
             "-DCOVERAGE_REPORT_FILE=${_report_file}"
             "-DCOVERAGE_PROFILE_FILE=${_profile_file}"
             "-DCOVERAGE_CONFIG=$<CONFIG>"
