@@ -5,6 +5,8 @@ on:
     branches:
       - main
       - design/common-api
+    tags:
+      - 'v*'
   pull_request:
     branches:
       - main
