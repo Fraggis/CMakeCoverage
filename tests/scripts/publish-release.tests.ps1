@@ -1,4 +1,4 @@
-# Tests release version selection in disposable local Invoke-GitFixture repositories.
+# Tests release version selection in disposable local Git repositories.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $sourceRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
