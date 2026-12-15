@@ -43,6 +43,10 @@ if(NOT COVERAGE_REGISTERED_TESTS)
     message(FATAL_ERROR "No registered LLVM coverage tests were supplied to the report step.")
 endif()
 
+if(NOT DEFINED COVERAGE_UNINSTRUMENTED_TESTS)
+    set(COVERAGE_UNINSTRUMENTED_TESTS)
+endif()
+
 set(_result_files)
 foreach(_test_name IN LISTS COVERAGE_REGISTERED_TESTS)
     set(_result_file "${COVERAGE_TEST_RESULT_DIR}/${_test_name}.coverage.xml")
@@ -130,6 +134,13 @@ foreach(_result_file IN LISTS _result_files)
         "${COVERAGE_PROFILE_DIR}/${_test_id}/*.profraw"
     )
     if(NOT _test_profiles)
+        if(_test_name IN_LIST COVERAGE_UNINSTRUMENTED_TESTS)
+            message(STATUS
+                "Skipping out-of-scope LLVM coverage test '${_test_name}': "
+                "its target is not automatically instrumented and produced no profile."
+            )
+            continue()
+        endif()
         message(FATAL_ERROR
             "CTest test '${_test_name}' passed but produced no LLVM .profraw "
             "profile. Check that the selected preset builds an instrumented "
