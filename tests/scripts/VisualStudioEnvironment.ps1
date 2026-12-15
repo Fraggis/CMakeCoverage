@@ -43,7 +43,7 @@ function Initialize-CMakeCoverageVisualStudioEnvironment {
     try {
         @('@echo off', ('call "' + $vsDevCmd + '" -arch=amd64 -host_arch=amd64'), 'if errorlevel 1 exit /b %errorlevel%', 'set') |
             Set-Content -LiteralPath $batchFile -Encoding ASCII
-        $environmentLines = @(& $env:ComSpec /d /c "`"$batchFile`"" 2>&1)
+        $environmentLines = @(& $env:ComSpec /d /c ('""{0}""' -f $batchFile) 2>&1)
         $commandExitCode = $LASTEXITCODE
         if ($commandExitCode -ne 0) { throw "VsDevCmd.bat failed with exit code $commandExitCode. $($environmentLines -join [Environment]::NewLine)" }
         foreach ($line in $environmentLines) {
