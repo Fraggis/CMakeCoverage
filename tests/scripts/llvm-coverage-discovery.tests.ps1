@@ -14,7 +14,7 @@ try {
     $unprocessed = Join-Path $source 'unprocessed'
     New-Item -ItemType Directory -Path $source, $scoped, $nested, $unrelated, $unprocessed | Out-Null
     @'
-cmake_minimum_required(VERSION 3.21)
+cmake_minimum_required(VERSION 3.27)
 project(CoverageDiscovery NONE)
 enable_testing()
 include("@MODULE@")
