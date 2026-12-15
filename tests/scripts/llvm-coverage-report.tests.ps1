@@ -149,7 +149,7 @@ goto next
         "-DCOVERAGE_REGISTERED_TESTS=$testName;$outsideTestName"
         "-DCOVERAGE_UNINSTRUMENTED_TESTS=$outsideTestName"
         "-DCOVERAGE_REPORT_FILE=$report"
-        "-DCOVERAGE_PROFILE_FILE=$directorycoverage.profdata"
+        "-DCOVERAGE_PROFILE_FILE=${directory}/coverage.profdata"
         '-DCOVERAGE_CONFIG=Debug'
         "-DCOVERAGE_CTEST_COMMAND=$ctest"
         "-DCOVERAGE_LLVM_PROFDATA=$profdata"
