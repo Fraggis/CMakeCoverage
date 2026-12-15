@@ -64,7 +64,7 @@ try {
     if ($LASTEXITCODE -eq 0 -or ($failure -join [Environment]::NewLine) -notlike '*must be greater than the highest existing release version*') {
         throw 'Non-increasing explicit version was not rejected.'
     }
-    Write-Host 'Release version tests passed: 4 checks, 0 failed.'
+    Write-Host 'Release version tests passed: 5 checks, 0 failed.'
 }
 finally {
     if (Test-Path $temp) { Remove-Item $temp -Recurse -Force }
