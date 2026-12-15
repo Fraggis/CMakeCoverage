@@ -1,0 +1,142 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing annotated release tag to publish
+        required: true
+        default: v1.0.0
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Check out release source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          persist-credentials: false
+
+      - name: Install CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: latest
+
+      - name: Validate release tag
+        id: version
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RELEASE_TAG -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9]*)$') {
+              throw 'Release tags must use canonical vMAJOR.MINOR.PATCH syntax.'
+          }
+          $version = $env:RELEASE_TAG.Substring(1)
+          $tagType = git cat-file -t "refs/tags/$env:RELEASE_TAG"
+          if ($LASTEXITCODE -ne 0 -or $tagType -ne 'tag') {
+              throw 'An annotated release tag is required.'
+          }
+          $tagCommit = git rev-parse "$env:RELEASE_TAG^{commit}"
+          if ($LASTEXITCODE -ne 0 -or $tagCommit -ne (git rev-parse HEAD)) {
+              throw 'The checked-out source does not match the release tag.'
+          }
+          if (-not (Select-String -Path CHANGELOG.md -Pattern ('^##\s+' + [regex]::Escape($version) + '\s*$') -Quiet)) {
+              throw "CHANGELOG.md must contain heading '## $version'."
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Run release verification
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $scripts = @(
+            'tests/scripts/llvm-coverage-discovery.tests.ps1'
+            'tests/scripts/llvm-coverage-report.tests.ps1'
+            'tests/scripts/coverage-runner.tests.ps1'
+            'tests/scripts/msvc-coverage-link.tests.ps1'
+            'tests/scripts/msvc-coverage-lcov.tests.ps1'
+            'tests/scripts/msvc-visual-studio.integration.tests.ps1'
+          )
+          foreach ($script in $scripts) {
+            Write-Host "::group::$script"
+            & pwsh -NoProfile -File $script
+            if ($LASTEXITCODE -ne 0) {
+              throw "Release verification failed in '$script' (exit $LASTEXITCODE)."
+            }
+            Write-Host "::endgroup::"
+          }
+
+      - name: Build and verify release package
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $staging = Join-Path $env:RUNNER_TEMP 'CMakeCoverage'
+          $packageDirectory = Join-Path $env:RUNNER_TEMP 'release-package'
+          $zip = Join-Path $packageDirectory "CMakeCoverage-$env:RELEASE_VERSION.zip"
+          New-Item -ItemType Directory -Path $staging,$packageDirectory -Force | Out-Null
+
+          foreach ($path in @('cmake','docs','examples')) {
+            Copy-Item -LiteralPath $path -Destination $staging -Recurse
+          }
+          Copy-Item -LiteralPath @('LICENSE','README.md','CHANGELOG.md') -Destination $staging
+
+          Compress-Archive -Path $staging -DestinationPath $zip
+          $extracted = Join-Path $env:RUNNER_TEMP 'release-package-extracted'
+          Expand-Archive -LiteralPath $zip -DestinationPath $extracted
+
+          $expected = @(Get-ChildItem $staging -File -Recurse | ForEach-Object {
+            [IO.Path]::GetRelativePath($staging, $_.FullName) + ':' + (Get-FileHash $_.FullName).Hash
+          } | Sort-Object)
+          $extractedRoot = Join-Path $extracted 'CMakeCoverage'
+          $actual = @(Get-ChildItem $extractedRoot -File -Recurse | ForEach-Object {
+            [IO.Path]::GetRelativePath($extractedRoot, $_.FullName) + ':' + (Get-FileHash $_.FullName).Hash
+          } | Sort-Object)
+          if (Compare-Object $expected $actual) {
+            throw 'The release ZIP contents differ from the staged package.'
+          }
+
+      - name: Upload release package
+        uses: actions/upload-artifact@v7
+        with:
+          name: release-package
+          path: ${{ runner.temp }}/release-package/CMakeCoverage-${{ steps.version.outputs.version }}.zip
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download release package
+        uses: actions/download-artifact@v8
+        with:
+          name: release-package
+          path: package
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          gh release create "$RELEASE_TAG" "package/CMakeCoverage-$RELEASE_VERSION.zip" \
+            --verify-tag --generate-notes --title "CMakeCoverage v$RELEASE_VERSION"

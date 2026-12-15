@@ -8,6 +8,7 @@ conditions are not met. Automatic versioning starts at 1.0.0, then increments
 the minor component of the highest canonical vMAJOR.MINOR.PATCH tag. -Version
 overrides the selection. CHANGELOG.md must already contain the matching heading.
 -Push publishes only the tag, which triggers CI for the exact tagged commit.
+The release workflow verifies and publishes the GitHub Release and package.
 The script never pushes or modifies main.
 #>
 #Requires -Version 7.0
@@ -88,7 +89,7 @@ if ($PSCmdlet.ShouldProcess("commit $head","Create annotated release tag $tag"))
     Write-Host "Prepared local annotated tag '$tag' at $head."
     if ($Push) {
         $null = Invoke-Git @('push',$Remote,"refs/tags/$($tag):refs/tags/$($tag)")
-        Write-Host "Published '$tag'. Monitor tag-triggered CI before creating a GitHub Release."
+        Write-Host "Published '$tag'. Monitor the tag-triggered CI and Release workflows."
     } else {
         Write-Host "Nothing published. After review, run: git push $Remote refs/tags/$($tag):refs/tags/$($tag)"
     }
