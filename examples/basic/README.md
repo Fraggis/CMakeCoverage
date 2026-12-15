@@ -74,8 +74,8 @@ LLVM:
 cmake --preset llvm-ninja
 cmake --build --preset llvm-ninja
 cmake --build out/build/llvm-ninja --target cmake_coverage_clean
-ctest --test-dir out/build/llvm-ninja -R '^example\\.math$' --output-junit out/build/llvm-ninja/coverage/results/example.math.coverage.xml --output-on-failure
-ctest --test-dir out/build/llvm-ninja -R '^example\\.text$' --output-junit out/build/llvm-ninja/coverage/results/example.text.coverage.xml --output-on-failure
+ctest --test-dir out/build/llvm-ninja -R '^example\.math$' --output-junit out/build/llvm-ninja/coverage/results/example.math.coverage.xml --output-on-failure
+ctest --test-dir out/build/llvm-ninja -R '^example\.text$' --output-junit out/build/llvm-ninja/coverage/results/example.text.coverage.xml --output-on-failure
 cmake --build out/build/llvm-ninja --target cmake_coverage_report
 ```
 

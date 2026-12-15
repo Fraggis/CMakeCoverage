@@ -43,8 +43,7 @@ try {
         '-A', 'x64',
         '-DCMAKE_CXX_COMPILER=cl',
         '-DCMAKE_CONFIGURATION_TYPES=Debug',
-        '-DCMAKECOVERAGE_BACKEND=MSVC',
-        ('-DCMAKECOVERAGE_TEST_DISCOVERY_ROOT=' + $source)
+        '-DCMAKECOVERAGE_BACKEND=MSVC'
     ) -Description 'Visual Studio generator configure'
 
     Invoke-CheckedCommand -FilePath 'cmake' -ArgumentList @(
