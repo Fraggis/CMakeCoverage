@@ -1,8 +1,8 @@
 # CMakeCoverage
 
-CMakeCoverage is a CMake/CTest coverage integration package for C++ projects.
-It provides one public CMake entry point and separate compiler-specific
-backends for LLVM/Clang and MSVC.
+CMakeCoverage provides native-code coverage for CMake projects.
+It integrates with CMake/CTest through one public CMake entry point and
+separate compiler-specific backends for LLVM/Clang and MSVC.
 
 ## Requirements
 
