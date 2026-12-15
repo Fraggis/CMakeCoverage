@@ -39,6 +39,10 @@ jobs:
           cmake --version
           pwsh --version
 
+      - name: Configure Visual Studio developer environment
+        if: matrix.cmake_version == '3.27.9'
+        uses: ilammy/msvc-dev-cmd@v1
+
       - name: Run focused test scripts
         shell: pwsh
         run: |
@@ -50,11 +54,16 @@ jobs:
             'tests/scripts/msvc-coverage-link.tests.ps1'
             'tests/scripts/msvc-coverage-lcov.tests.ps1'
           )
+          $failed = 0
           foreach ($script in $scripts) {
             Write-Host "::group::$script"
             & pwsh -NoProfile -File $script
             if ($LASTEXITCODE -ne 0) {
-              throw "Test script failed with exit code $LASTEXITCODE for $script"
+              $failed++
+              Write-Error "Test script failed with exit code $LASTEXITCODE for $script"
             }
             Write-Host "::endgroup::"
+          }
+          if ($failed -gt 0) {
+            throw "$failed focused test script(s) failed."
           }
