@@ -41,7 +41,7 @@ try {
 
     $null = Git $work @('tag','-a','v1.0.0','-m','fixture tag')
     $null = Git $work @('push','origin','refs/tags/v1.0.0')
-    Set-Content (Join-Path $work 'CHANGELOG.md') ("# Changelog$nl$nl## 1.1.0$nl$nl## 1.0.0$nl")
+    Set-Content (Join-Path $work 'CHANGELOG.md') ("# Changelog$nl$nl## 1.2.3$nl$nl## 1.1.0$nl$nl## 1.0.0$nl")
     $null = Git $work @('add','CHANGELOG.md')
     $null = Git $work @('commit','-m','Add next notes')
     $null = Git $work @('push','origin','main')

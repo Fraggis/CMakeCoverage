@@ -7,8 +7,6 @@ on:
       - design/common-api
     tags:
       - 'v*'
-    tags:
-      - 'v*'
   pull_request:
     branches:
       - main
@@ -112,6 +110,7 @@ jobs:
             'tests/scripts/coverage-runner.tests.ps1'
             'tests/scripts/msvc-coverage-link.tests.ps1'
             'tests/scripts/msvc-coverage-lcov.tests.ps1'
+            'tests/scripts/publish-release.tests.ps1'
           )
           $failed = 0
           foreach ($script in $scripts) {
