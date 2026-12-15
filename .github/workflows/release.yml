@@ -43,7 +43,7 @@ jobs:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         run: |
           $ErrorActionPreference = 'Stop'
-          if ($env:RELEASE_TAG -cnotmatch '^v(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9]*)$') {
+          if ($env:RELEASE_TAG -cnotmatch '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9]*)$') {
               throw 'Release tags must use canonical vMAJOR.MINOR.PATCH syntax.'
           }
           $version = $env:RELEASE_TAG.Substring(1)
@@ -55,7 +55,7 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $tagCommit -ne (git rev-parse HEAD)) {
               throw 'The checked-out source does not match the release tag.'
           }
-          if (-not (Select-String -Path CHANGELOG.md -Pattern ('^##\\s+' + [regex]::Escape($version) + '\\s*$') -Quiet)) {
+          if (-not (Select-String -Path CHANGELOG.md -Pattern ('^##\s+' + [regex]::Escape($version) + '\s*$') -Quiet)) {
               throw "CHANGELOG.md must contain heading '## $version'."
           }
           "version=$version" >> $env:GITHUB_OUTPUT
@@ -97,15 +97,16 @@ jobs:
           }
           Copy-Item -LiteralPath @('LICENSE','README.md','CHANGELOG.md') -Destination $staging
 
-          Compress-Archive -Path (Join-Path $staging '*') -DestinationPath $zip
+          Compress-Archive -Path $staging -DestinationPath $zip
           $extracted = Join-Path $env:RUNNER_TEMP 'release-package-extracted'
           Expand-Archive -LiteralPath $zip -DestinationPath $extracted
 
           $expected = @(Get-ChildItem $staging -File -Recurse | ForEach-Object {
             [IO.Path]::GetRelativePath($staging, $_.FullName) + ':' + (Get-FileHash $_.FullName).Hash
           } | Sort-Object)
-          $actual = @(Get-ChildItem (Join-Path $extracted 'CMakeCoverage') -File -Recurse | ForEach-Object {
-            [IO.Path]::GetRelativePath((Join-Path $extracted 'CMakeCoverage'), $_.FullName) + ':' + (Get-FileHash $_.FullName).Hash
+          $extractedRoot = Join-Path $extracted 'CMakeCoverage'
+          $actual = @(Get-ChildItem $extractedRoot -File -Recurse | ForEach-Object {
+            [IO.Path]::GetRelativePath($extractedRoot, $_.FullName) + ':' + (Get-FileHash $_.FullName).Hash
           } | Sort-Object)
           if (Compare-Object $expected $actual) {
             throw 'The release ZIP contents differ from the staged package.'
