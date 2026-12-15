@@ -147,7 +147,7 @@ endif()
             throw "Case '$($case.name)' failed to configure: $message"
         }
         if ($case.name -eq 'scoped-registered-outside' -and
-            ($message -notmatch 'outside the configured discovery scope' -or
+            ($message -notmatch 'outside CMAKECOVERAGE_TEST_DISCOVERY_ROOT' -or
              $message -notmatch 'Manually instrument these targets')) {
             throw "Out-of-scope registrations did not produce the manual-instrumentation warning: $message"
         }
