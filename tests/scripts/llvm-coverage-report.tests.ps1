@@ -121,6 +121,62 @@ goto next
             throw "The $($case.name) report was not rejected with the expected diagnostic: $message"
         }
     }
+
+    # Out-of-scope registrations remain report-eligible when manually
+    # instrumented, but do not fail reporting when they produce no profile.
+    $outsideTestName = 'outside-test'
+    $outsideExecutable = Join-Path $directory 'outside-test.exe'
+    Set-Content -LiteralPath $outsideExecutable -Value 'executable'
+    $outsideTestId = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
+        [Text.Encoding]::UTF8.GetBytes($outsideTestName))).ToLowerInvariant()
+    $outsideProfileDir = Join-Path $profiles $outsideTestId
+    New-Item -ItemType Directory -Force -Path $outsideProfileDir | Out-Null
+    Set-Content -LiteralPath (Join-Path $results "$outsideTestName.coverage.xml") -Value '<testcase />'
+    @{
+        tests = @(
+            @{ name = $testName; command = @($executable) }
+            @{ name = $outsideTestName; command = @($outsideExecutable) }
+        )
+    } | ConvertTo-Json -Depth 4 -Compress | Set-Content -LiteralPath $env:LLVM_REPORT_TEST_JSON
+    [IO.File]::WriteAllText($env:LLVM_REPORT_TEST_LCOV, "SF:source.hpp`nDA:1,1`nend_of_record`n")
+    Set-Content -LiteralPath $env:LLVM_REPORT_TEST_COV_ARGS -Value ''
+    Set-Content -LiteralPath $session -Value 'current session'
+    $scopeArguments = @(
+        "-DCMAKECOVERAGE_SESSION_FILE=$session"
+        "-DCOVERAGE_BUILD_DIR=$directory"
+        "-DCOVERAGE_PROFILE_DIR=$profiles"
+        "-DCOVERAGE_TEST_RESULT_DIR=$results"
+        "-DCOVERAGE_REGISTERED_TESTS=$testName;$outsideTestName"
+        "-DCOVERAGE_UNINSTRUMENTED_TESTS=$outsideTestName"
+        "-DCOVERAGE_REPORT_FILE=$report"
+        "-DCOVERAGE_PROFILE_FILE=$directorycoverage.profdata"
+        '-DCOVERAGE_CONFIG=Debug'
+        "-DCOVERAGE_CTEST_COMMAND=$ctest"
+        "-DCOVERAGE_LLVM_PROFDATA=$profdata"
+        "-DCOVERAGE_LLVM_COV=$cov"
+        '-DCOVERAGE_IGNORE_FILENAME_REGEX='
+        '-P'
+        $script
+    )
+    $diagnostic = & cmake @scopeArguments 2>&1
+    $commands = @(Get-Content -LiteralPath $env:LLVM_REPORT_TEST_COV_ARGS)
+    if ($LASTEXITCODE -ne 0 -or ($diagnostic -join ' ') -notmatch 'Skipping out-of-scope LLVM coverage test' -or
+        ($commands -join "`n") -match [regex]::Escape($outsideExecutable)) {
+        throw "An uninstrumented outside test was not skipped cleanly: $diagnostic $commands"
+    }
+
+    # A profile from manual instrumentation makes the outside executable part
+    # of both LLVM report commands.
+    Set-Content -LiteralPath (Join-Path $outsideProfileDir 'manual.profraw') -Value 'profile'
+    Set-Content -LiteralPath $session -Value 'current session'
+    Set-Content -LiteralPath $env:LLVM_REPORT_TEST_COV_ARGS -Value ''
+    $diagnostic = & cmake @scopeArguments 2>&1
+    $commands = @(Get-Content -LiteralPath $env:LLVM_REPORT_TEST_COV_ARGS)
+    if ($LASTEXITCODE -ne 0 -or
+        -not (($commands -join "`n").Contains($outsideExecutable))) {
+        throw "A manually instrumented outside test was not included in the report: $diagnostic $commands"
+    }
+
     [IO.File]::WriteAllText($env:LLVM_REPORT_TEST_LCOV, "SF:source.hpp`nDA:1,1`nend_of_record`n")
     Set-Content -LiteralPath $session -Value 'current session'
     Set-Content -LiteralPath $report -Value 'old report'
