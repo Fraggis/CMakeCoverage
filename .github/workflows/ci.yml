@@ -1,0 +1,60 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - design/common-api
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  powershell-tests:
+    name: PowerShell tests (CMake ${{ matrix.cmake-version }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cmake-version:
+          - 3.27.9
+          - latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: ${{ matrix.cmake-version }}
+
+      - name: Show tool versions
+        shell: pwsh
+        run: |
+          cmake --version
+          pwsh --version
+
+      - name: Run focused test scripts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $scripts = @(
+            'tests/scripts/llvm-coverage-discovery.tests.ps1'
+            'tests/scripts/llvm-coverage-report.tests.ps1'
+            'tests/scripts/coverage-runner.tests.ps1'
+            'tests/scripts/msvc-coverage-link.tests.ps1'
+            'tests/scripts/msvc-coverage-lcov.tests.ps1'
+          )
+          foreach ($script in $scripts) {
+            Write-Host "::group::$script"
+            & pwsh -NoProfile -File $script
+            if ($LASTEXITCODE -ne 0) {
+              throw "Test script failed with exit code $LASTEXITCODE for $script"
+            }
+            Write-Host "::endgroup::"
+          }
