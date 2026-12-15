@@ -116,7 +116,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: release-package
-          path: ${{ runner.temp }}\\release-package\\CMakeCoverage-${{ steps.version.outputs.version }}.zip
+          path: ${{ runner.temp }}/release-package/CMakeCoverage-${{ steps.version.outputs.version }}.zip
           if-no-files-found: error
 
   publish:
