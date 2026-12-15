@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="850" viewBox="0 0 1600 850" role="img" aria-labelledby="title desc">
+<title id="title">CMakeCoverage backend workflows</title>
+<desc id="desc">Comparison of LLVM compile-time instrumentation and MSVC post-link instrumentation workflows.</desc>
+<defs>
+  <linearGradient id="blue" x1="0" x2="1"><stop stop-color="#eaf4ff"/><stop offset="1" stop-color="#dcecff"/></linearGradient>
+  <linearGradient id="purple" x1="0" x2="1"><stop stop-color="#f6efff"/><stop offset="1" stop-color="#eee4ff"/></linearGradient>
+  <marker id="arrowB" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#245b91"/></marker>
+  <marker id="arrowP" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#67409a"/></marker>
+  <style>
+    .canvas{fill:#fff}
+    text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#17233b}
+    .heading{font-size:42px;font-weight:700}.sub{font-size:23px;fill:#4b5568}
+    .laneTitle{font-size:28px;font-weight:700}.stage{font-size:23px;font-weight:700}
+    .detail{font-size:20px;fill:#35445a}.code{font-family:Consolas,monospace;font-size:19px;fill:#152238}
+    .step{fill:#fff;stroke:#8aafd6;stroke-width:2}.stepP{fill:#fff;stroke:#b79bdc;stroke-width:2}
+    .arrowB{stroke:#245b91;stroke-width:3;fill:none;marker-end:url(#arrowB)}
+    .arrowP{stroke:#67409a;stroke-width:3;fill:none;marker-end:url(#arrowP)}
+    @media (prefers-color-scheme: dark) {
+      .canvas{fill:#0d1117}
+      text{fill:#e6edf3}
+      .sub{fill:#aab7c5}
+      .detail{fill:#c1ccda}
+      .code{fill:#e0e8f0}
+      .step,.stepP{fill:#1e293b;stroke:#7189a8}
+      #blue stop:first-child{stop-color:#1b2c40}
+      #blue stop:last-child{stop-color:#20354c}
+      #purple stop:first-child{stop-color:#2b2440}
+      #purple stop:last-child{stop-color:#382b4c}
+      .arrowB{stroke:#79b8ff}
+      .arrowP{stroke:#c6a0f6}
+      #arrowB path{fill:#79b8ff}
+      #arrowP path{fill:#c6a0f6}
+      #llvmLane{fill:#246da9}
+      #msvcLane{fill:#7046a4}
+      .laneBorderB{stroke:#4b79a5}
+      .laneBorderP{stroke:#8060a5}
+    }
+  </style>
+</defs>
+<rect class="canvas" width="1600" height="850"/>
+<text x="54" y="66" class="heading">Coverage backend workflows</text>
+<text x="54" y="104" class="sub">Two coverage backends with different instrumentation and collection models.</text>
+
+<rect class="laneBorderB" x="28" y="142" width="1544" height="320" rx="22" fill="url(#blue)" stroke="#9bc5ef" stroke-width="2"/>
+<rect id="llvmLane" x="54" y="166" width="280" height="54" rx="12" fill="#246da9"/>
+<text x="194" y="202" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">LLVM / Clang</text>
+<text x="360" y="202" class="laneTitle">Compile-time instrumentation</text>
+
+<rect x="54" y="246" width="218" height="170" rx="16" class="step"/>
+<text x="163" y="310" text-anchor="middle" class="stage">Source code</text>
+<text x="163" y="345" text-anchor="middle" class="detail">C / C++ files</text>
+
+<rect x="326" y="246" width="310" height="170" rx="16" class="step"/>
+<text x="481" y="292" text-anchor="middle" class="stage">Compile</text>
+<text x="481" y="322" text-anchor="middle" class="detail">with coverage flags</text>
+<text x="481" y="365" text-anchor="middle" class="code">-fprofile-instr-generate</text>
+<text x="481" y="393" text-anchor="middle" class="code">-fcoverage-mapping</text>
+
+<rect x="690" y="246" width="220" height="170" rx="16" class="step"/>
+<text x="800" y="310" text-anchor="middle" class="stage">Link</text>
+<text x="800" y="345" text-anchor="middle" class="detail">runtime support</text>
+
+<rect x="964" y="246" width="220" height="170" rx="16" class="step"/>
+<text x="1074" y="310" text-anchor="middle" class="stage">Run tests</text>
+<text x="1074" y="345" text-anchor="middle" class="detail">collect profile data</text>
+<text x="1074" y="385" text-anchor="middle" class="code">*.profraw</text>
+
+<rect x="1238" y="246" width="306" height="170" rx="16" class="step"/>
+<text x="1391" y="292" text-anchor="middle" class="stage">Process and report</text>
+<text x="1391" y="332" text-anchor="middle" class="detail">llvm-profdata · llvm-cov</text>
+<text x="1391" y="374" text-anchor="middle" class="code">coverage.info (LCOV)</text>
+
+<path d="M276 331H316" class="arrowB"/><path d="M640 331H680" class="arrowB"/><path d="M914 331H954" class="arrowB"/><path d="M1188 331H1228" class="arrowB"/>
+
+<rect class="laneBorderP" x="28" y="488" width="1544" height="320" rx="22" fill="url(#purple)" stroke="#c5a9e7" stroke-width="2"/>
+<rect id="msvcLane" x="54" y="512" width="280" height="54" rx="12" fill="#7046a4"/>
+<text x="194" y="548" text-anchor="middle" font-size="28" font-weight="700" fill="#fff">MSVC</text>
+<text x="360" y="548" class="laneTitle">Post-link instrumentation</text>
+
+<rect x="54" y="592" width="218" height="170" rx="16" class="stepP"/>
+<text x="163" y="656" text-anchor="middle" class="stage">Source code</text>
+<text x="163" y="691" text-anchor="middle" class="detail">C / C++ files</text>
+
+<rect x="333" y="592" width="190" height="170" rx="16" class="stepP"/>
+<text x="428" y="656" text-anchor="middle" class="stage">Compile</text>
+<text x="428" y="691" text-anchor="middle" class="detail">normal build</text>
+
+<rect x="584" y="592" width="210" height="170" rx="16" class="stepP"/>
+<text x="689" y="646" text-anchor="middle" class="stage">Link</text>
+<text x="689" y="680" text-anchor="middle" class="code">/PROFILE</text>
+<text x="689" y="718" text-anchor="middle" class="detail">prepare executable</text>
+
+<rect x="855" y="592" width="390" height="170" rx="16" class="stepP"/>
+<text x="1050" y="640" text-anchor="middle" class="stage">Instrument and run tests</text>
+<text x="1050" y="680" text-anchor="middle" class="code">Microsoft.CodeCoverage.Console</text>
+<text x="1050" y="718" text-anchor="middle" class="detail">instrument binary and collect data</text>
+
+<rect x="1306" y="592" width="238" height="170" rx="16" class="stepP"/>
+<text x="1425" y="656" text-anchor="middle" class="stage">Convert and report</text>
+<text x="1425" y="704" text-anchor="middle" class="code">coverage.info</text>
+<text x="1425" y="734" text-anchor="middle" class="detail">LCOV</text>
+
+<path d="M276 677H323" class="arrowP"/><path d="M523 677H574" class="arrowP"/><path d="M794 677H845" class="arrowP"/><path d="M1245 677H1296" class="arrowP"/>
+
+<text x="54" y="832" font-size="19" fill="#4b5568">LLVM adds instrumentation during compilation. MSVC prepares the linked image with /PROFILE, then instruments and collects with Microsoft's coverage tool.</text>
+</svg>

@@ -1,7 +1,8 @@
 # CMake build trees
+CMakeUserPresets.json
 /build/
 /cmake-build-*/
-/out/
+out/
 
 # Coverage output
 /coverage/

@@ -1,63 +1,108 @@
 # CMakeCoverage
 
-A reusable CMake and CTest coverage package for projects using either LLVM source-based coverage or Microsoft native code coverage.
-
-> **Project status:** Initial architecture and repository scaffold. The coverage backends have not yet been extracted or implemented in this repository.
-
-## Goals
-
-- One consumer-facing CMake entry point for LLVM and MSVC coverage.
-- Backend-specific implementations, kept separate where their instrumentation and collection lifecycles differ.
-- CTest remains the source of truth for test execution.
-- A consistent set of coverage targets and output conventions where the selected backend supports them.
-- Optional integration with CMake Tools in VS Code; core functionality must also work from the command line and CI.
-- No requirement for consumers to recreate compiler instrumentation, linker integration, or collector setup.
-
-## Intended consumer interface
-
-The intended interface is:
-
-```cmake
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_LIST_DIR}/path/to/CMakeCoverage/cmake")
-include(CMakeCoverage)
-
-set(CMAKE_COVERAGE_BACKEND AUTO) # AUTO, LLVM, or MSVC
-cmake_coverage_enable()
-```
-
-The exact options and lifecycle will be finalized as the existing implementations are extracted and tested.
-
-## Planned backends
-
-- **LLVM:** Clang/clang-cl source-based coverage, per-test profile collection, profile merging, LCOV export, and HTML reports.
-- **MSVC:** Microsoft native code coverage collection and report generation.
-
-The backends will share the public API and common integration layer, but will not be forced into a single implementation.
-
-## Planned repository layout
-
-```text
-CMakeCoverage/
-├── cmake/
-│   ├── CMakeCoverage.cmake
-│   ├── backends/
-│   │   ├── llvm/
-│   │   └── msvc/
-│   └── scripts/
-├── docs/
-│   └── architecture.md
-├── tests/
-│   ├── fixtures/
-│   ├── llvm/
-│   └── msvc/
-├── CMakeLists.txt
-└── README.md
-```
-
-## Current status
-
-The first step is to define the shared API and backend-selection rules, then extract each backend from the existing CppRefresh implementation. The package will not be considered ready until both backends have been validated in independent consumer projects.
+CMakeCoverage provides native-code coverage for CMake projects.
+It integrates with CMake/CTest through one public CMake entry point and
+separate compiler-specific backends for LLVM/Clang and MSVC.
 
 ## Requirements
 
-The package is designed for CMake projects that use CTest. Backend-specific compiler and Microsoft coverage tooling requirements will be documented with each backend.
+- CMake 3.27 or newer.
+- Backend-specific tools are listed in the [configuration requirements](docs/configuration.md).
+
+The VS Code Test Explorer workflow currently requires the
+[CMake Tools `feature/coverage-runner` development branch](https://github.com/Fraggis/vscode-cmake-tools/tree/feature/coverage-runner).
+This is a temporary requirement while the coverage-runner integration is
+developed for potential upstream inclusion. The command-line workflows do not
+require this CMake Tools integration.
+
+CMakeCoverage v1 establishes the stable public API and configuration
+contract. Within the v1 series, changes will preserve backward compatibility;
+breaking changes require a new major version.
+
+## How the backends work
+
+The two backends use different instrumentation and collection models.
+
+**LLVM / Clang — compile-time instrumentation**
+
+LLVM instruments code during compilation using `-fprofile-instr-generate` and
+`-fcoverage-mapping`. The runtime support is linked into the executable. When
+tests run, the instrumented code writes raw profile data (`.profraw` files).
+LLVM's `llvm-profdata` and `llvm-cov` tools process that data into coverage
+reports.
+
+**MSVC — post-link instrumentation**
+
+MSVC uses the `/PROFILE` linker option to prepare the executable for profiling.
+After linking, `Microsoft.CodeCoverage.Console` instruments the resulting
+binary. The same tool collects coverage while tests execute, and the collected
+data is converted into reports.
+
+In short, LLVM adds instrumentation as part of compilation, whereas MSVC
+instruments the linked binaries and uses Microsoft's collector during test
+execution.
+
+![LLVM and MSVC coverage instrumentation workflows](docs/images/backend-workflows.svg)
+
+## Repository layout
+
+- `cmake/` — package implementation.
+- `docs/` — architecture and configuration documentation.
+- `examples/basic/` — a small consumer project with two test executables.
+- `tests/` — package-focused regression tests.
+
+## Try the example in VS Code
+
+Open the **repository root** in VS Code. The root workspace configuration
+recommends CMake Tools and C/C++, and points CMake Tools at
+`examples/basic` as the active CMake project. This keeps the package source,
+documentation, tests, and example visible in one workspace.
+
+Successful Test Explorer coverage runs for both backends are included below.
+
+<div align="center">
+  <img width="75%" alt="Side-by-side CMake Tools Test Explorer coverage results" src="https://github.com/user-attachments/assets/d39a19ff-bc61-4376-bbae-d26530db3bda" />
+  <br />
+  <sub><strong>Left:</strong> MSVC with the Visual Studio 2026 generator. <strong>Right:</strong> Clang/LLVM with Ninja.</sub>
+</div>
+<br />
+
+Both views show the same example project and tests in the VS Code CMake Tools
+Test Explorer. The numbered explanations below follow the columns from left
+to right (**Statement**, **Function**, **Branch**):
+
+1. **Statement** coverage tells you whether a line of code was executed.
+2. **Function** coverage shows whether functions were entered.
+3. **Branch** coverage tells you whether all paths through decisions were
+   exercised.
+
+The two views look different because the backends do not provide identical
+coverage data. LLVM's `llvm-cov` report includes statement, function, and
+branch coverage. The data from the MSVC native collector includes statement and function
+coverage. Although its output also contains branch records, these currently
+report no branches as covered. Consequently, the MSVC results do not provide
+meaningful branch-coverage measurements. Small
+differences in statement or function percentages can also occur because the
+two toolchains map executed code to source lines and functions differently.
+The screenshots are therefore a comparison of each backend's reported
+coverage, not a claim that the percentages should match exactly.
+
+The example includes three tracked configure presets:
+
+- **LLVM coverage (Ninja)** — uses the standard `clang-cl` executable name.
+- **MSVC native coverage (Ninja)** — uses the MSVC compiler with Ninja.
+- **MSVC native coverage (Visual Studio 2026)** — uses the Visual Studio 2026
+  generator and MSBuild instrumentation.
+
+Configure and build using the CMake Tools status-bar actions. Run tests from
+the CMake Tools Test Explorer with coverage. The configured post-run target
+generates the report; a second report requires a fresh clean and collection.
+
+See [the example README](examples/basic/README.md) for prerequisites and the
+command-line workflow.
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Configuration](docs/configuration.md)
+- [Examples](examples/README.md)

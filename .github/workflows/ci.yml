@@ -1,0 +1,129 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - design/common-api
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  powershell-tests:
+    name: PowerShell tests (CMake ${{ matrix.cmake_version }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cmake_version:
+          - 3.27.9
+          - latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Install CMake
+        uses: lukka/get-cmake@latest
+        with:
+          cmakeVersion: ${{ matrix.cmake_version }}
+
+      - name: Show tool versions
+        shell: pwsh
+        run: |
+          cmake --version
+          pwsh --version
+
+      - name: Configure Visual Studio developer environment
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+
+          $vswhere = Join-Path $env:SystemDrive 'Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe'
+          if (-not (Test-Path $vswhere)) {
+            throw "Visual Studio locator was not found: $vswhere"
+          }
+
+          $installationPath = & $vswhere -latest -products '*' -property installationPath
+          if ($LASTEXITCODE -ne 0 -or -not $installationPath) {
+            throw 'Could not locate a Visual Studio installation.'
+          }
+
+          $vsDevCmd = Join-Path $installationPath 'Common7\Tools\VsDevCmd.bat'
+          if (-not (Test-Path $vsDevCmd)) {
+            throw "Visual Studio developer command script was not found: $vsDevCmd"
+          }
+
+          $batchFile = Join-Path $env:RUNNER_TEMP 'configure-msvc-environment.cmd'
+          @(
+            '@echo off'
+            ('call "' + $vsDevCmd + '" -arch=amd64 -host_arch=amd64')
+            'if errorlevel 1 exit /b %errorlevel%'
+            'set'
+          ) | Set-Content -LiteralPath $batchFile -Encoding ASCII
+
+          $environmentLines = & $env:ComSpec /d /c $batchFile
+          if ($LASTEXITCODE -ne 0) {
+            throw "VsDevCmd.bat failed with exit code $LASTEXITCODE."
+          }
+
+          $originalEnvironment = @{}
+          Get-ChildItem Env: | ForEach-Object {
+            $originalEnvironment[$_.Name] = $_.Value
+          }
+
+          foreach ($line in $environmentLines) {
+            $separator = $line.IndexOf('=')
+            if ($separator -le 0) {
+              continue
+            }
+
+            $name = $line.Substring(0, $separator)
+            $value = $line.Substring($separator + 1)
+            if ($name -notmatch '^[A-Za-z_][A-Za-z0-9_]*$') {
+              continue
+            }
+
+            if ($name -ieq 'PATH' -or
+                -not $originalEnvironment.ContainsKey($name) -or
+                $originalEnvironment[$name] -cne $value) {
+              "$name=$value" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+            }
+          }
+
+          Write-Host "Configured MSVC environment from $installationPath"
+
+      - name: Run focused test scripts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $scripts = @(
+            'tests/scripts/llvm-coverage-discovery.tests.ps1'
+            'tests/scripts/llvm-coverage-report.tests.ps1'
+            'tests/scripts/coverage-runner.tests.ps1'
+            'tests/scripts/msvc-coverage-link.tests.ps1'
+            'tests/scripts/msvc-coverage-lcov.tests.ps1'
+          )
+          $failed = 0
+          foreach ($script in $scripts) {
+            Write-Host "::group::$script"
+            & pwsh -NoProfile -File $script
+            if ($LASTEXITCODE -ne 0) {
+              $failed++
+              Write-Error "Test script failed with exit code $LASTEXITCODE for $script"
+            }
+            Write-Host "::endgroup::"
+          }
+          if ($failed -gt 0) {
+            throw "$failed focused test script(s) failed."
+          }
+
+      - name: Visual Studio MSVC coverage integration
+        if: matrix.cmake_version == 'latest'
+        shell: pwsh
+        run: pwsh -NoProfile -File tests/scripts/msvc-visual-studio.integration.tests.ps1
