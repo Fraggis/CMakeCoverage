@@ -40,7 +40,6 @@ jobs:
           pwsh --version
 
       - name: Configure Visual Studio developer environment
-        if: matrix.cmake_version == '3.27.9'
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Run focused test scripts
