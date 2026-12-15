@@ -50,6 +50,16 @@ try {
     $output = RunWhatIf $work @('-Version','1.2.3')
     if ($output -notlike '*Selected release version: 1.2.3*') { throw 'Explicit version override was ignored.' }
 
+    $null = Invoke-GitFixture $work @('switch','-c','feature/dry-run')
+    Set-Content (Join-Path $work 'feature.txt') 'branch-only change'
+    $null = Invoke-GitFixture $work @('add','feature.txt')
+    $null = Invoke-GitFixture $work @('commit','-m','Feature branch fixture')
+    $output = RunWhatIf $work
+    if ($output -notlike "*Dry run is running from 'feature/dry-run'*") { throw 'Non-main dry run did not warn about the branch.' }
+    if ($output -notlike "*Dry run is not based on the current 'origin' main commit*") { throw 'Non-main dry run did not warn about remote main synchronization.' }
+    if ($output -notlike '*Selected release version: 1.1.0*') { throw 'Non-main dry run did not continue into release validation.' }
+    if (@(Invoke-GitFixture $work @('tag','--list','v1.1.0')).Count) { throw 'WhatIf created a release tag.' }
+
     $failure = @(& pwsh -NoProfile -File (Join-Path $work 'Build/Publish-Release.ps1') -WhatIf -Version 1.0.0 2>&1)
     if ($LASTEXITCODE -eq 0 -or ($failure -join [Environment]::NewLine) -notlike '*must be greater than the highest existing release version*') {
         throw 'Non-increasing explicit version was not rejected.'
