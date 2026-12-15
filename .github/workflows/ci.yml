@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   powershell-tests:
-    name: PowerShell tests (CMake ${{ matrix.cmake_version }})
+    name: PowerShell tests (CMake \${{ matrix.cmake_version }})
     runs-on: windows-latest
     strategy:
       fail-fast: false
@@ -31,7 +31,7 @@ jobs:
       - name: Install CMake
         uses: lukka/get-cmake@latest
         with:
-          cmakeVersion: ${{ matrix.cmake_version }}
+          cmakeVersion: \${{ matrix.cmake_version }}
 
       - name: Show tool versions
         shell: pwsh
@@ -44,7 +44,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
 
-          $vswhere = Join-Path \${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vswhere = Join-Path $env:SystemDrive 'Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe'
           if (-not (Test-Path $vswhere)) {
             throw "Visual Studio locator was not found: $vswhere"
           }
