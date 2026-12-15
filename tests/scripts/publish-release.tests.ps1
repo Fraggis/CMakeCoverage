@@ -5,7 +5,7 @@ $sourceRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $releaseScript = Join-Path $sourceRoot 'Build/Publish-Release.ps1'
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("CMakeCoverage-release-tests-" + [guid]::NewGuid().ToString('N'))
 function Git([string]$Directory, [string[]]$Args) {
-    $result = @(& git -C $Directory @Args 2>&1)
+    $result = @(& git -C $Directory @GitArguments 2>&1)
     if ($LASTEXITCODE) { throw "git failed: $($result -join [Environment]::NewLine)" }
     return $result
 }
