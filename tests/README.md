@@ -9,6 +9,7 @@ pwsh -NoProfile -File tests/scripts/llvm-coverage-report.tests.ps1
 pwsh -NoProfile -File tests/scripts/msvc-coverage-link.tests.ps1
 pwsh -NoProfile -File tests/scripts/msvc-coverage-lcov.tests.ps1
 pwsh -NoProfile -File tests/scripts/coverage-runner.tests.ps1
+pwsh -NoProfile -File tests/scripts/publish-release.tests.ps1
 ```
 
 The LLVM discovery and report tests use fake tool executables for configure-
@@ -18,3 +19,5 @@ failure behavior, and rejection of incomplete report inputs. They do not
 replace end-to-end validation with the actual compiler and Microsoft collector.
 
 The Windows CI workflow also runs `msvc-visual-studio.integration.tests.ps1` with the actual Visual Studio generator and Microsoft Code Coverage collector (once, in the latest-CMake matrix leg). This complements the isolated tests above with an end-to-end configure, build, collect, and LCOV report check.
+
+`publish-release.tests.ps1` exercises automatic version selection, explicit overrides, and rejection of non-increasing versions using disposable local repositories.
