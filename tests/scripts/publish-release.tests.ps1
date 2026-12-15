@@ -4,12 +4,12 @@ $ErrorActionPreference = 'Stop'
 $sourceRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $releaseScript = Join-Path $sourceRoot 'Build/Publish-Release.ps1'
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("CMakeCoverage-release-tests-" + [guid]::NewGuid().ToString('N'))
-function Git([string]$Directory, [string[]]$Args) {
+function Git([string]$Directory, [string[]]$GitArguments) {
     $result = @(& git -C $Directory @GitArguments 2>&1)
     if ($LASTEXITCODE) { throw "git failed: $($result -join [Environment]::NewLine)" }
     return $result
 }
-function RunWhatIf([string]$Directory, [string[]]$Args = @()) {
+function RunWhatIf([string]$Directory, [string[]]$ReleaseArguments = @()) {
     $result = @(& pwsh -NoProfile -File (Join-Path $Directory 'Build/Publish-Release.ps1') -WhatIf @ReleaseArguments 2>&1)
     if ($LASTEXITCODE) { throw "Release script failed: $($result -join [Environment]::NewLine)" }
     return ($result -join [Environment]::NewLine)
