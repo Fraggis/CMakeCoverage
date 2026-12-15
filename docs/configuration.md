@@ -94,6 +94,16 @@ Alternatively, set `CMAKE_CXX_COMPILER`, `CMAKECOVERAGE_LLVM_COV`, and `CMAKECOV
 
 Run `cmake_coverage_clean` before each coverage collection, then run the selected backend's test workflow and build `cmake_coverage_report`. Cleaning is required to prevent profile data and JUnit results from earlier runs being included in the next report.
 
+Cleaning opens a session for one report attempt. A report attempt consumes that
+session even if it fails; clean and collect again before retrying or generating
+another report. Reconfiguring the build also invalidates the session. A session
+may contain multiple test invocations. If collection is abandoned or restarted
+before reporting, clean again: the package cannot distinguish those invocations
+from an intentional combined collection. Do not run clean, collection, or
+reporting concurrently in the same build tree.
+Cleaning or attempting a report removes the previous backend report, including
+LLVM's generated HTML, so a failed attempt does not leave an old report in place.
+
 Both backends provide:
 
 | Target | Purpose |

@@ -205,6 +205,8 @@ function(_cmake_coverage_enable_llvm)
     )
 
     set(_profile_dir "${CMAKE_BINARY_DIR}/coverage/profiles")
+    set(_session_file "${CMAKE_BINARY_DIR}/coverage/.cmakecoverage-session")
+    file(REMOVE "${_session_file}" "${_session_file}.used")
     set(_report_file "${_coverage_dir}/coverage.info")
     set(_profile_file "${_coverage_dir}/coverage.profdata")
     set(_report_script "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../scripts/llvm/coverage-report.cmake")
@@ -214,14 +216,18 @@ function(_cmake_coverage_enable_llvm)
     endforeach()
 
     add_custom_target(cmake_coverage_clean
+        COMMAND "${CMAKE_COMMAND}" -E rm -f "${_session_file}" "${_session_file}.used"
         COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_profile_dir}"
         COMMAND "${CMAKE_COMMAND}" -E rm -f "${_report_file}" "${_profile_file}" ${_junit_files}
+        COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_coverage_dir}/html"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${_profile_dir}" "${_coverage_dir}" "${_result_dir}"
+        COMMAND "${CMAKE_COMMAND}" -E touch "${_session_file}"
         VERBATIM
     )
 
     add_custom_target(cmake_coverage_report
         COMMAND "${CMAKE_COMMAND}"
+            "-DCMAKECOVERAGE_SESSION_FILE=${_session_file}"
             "-DCOVERAGE_BUILD_DIR=${CMAKE_BINARY_DIR}"
             "-DCOVERAGE_PROFILE_DIR=${_profile_dir}"
             "-DCOVERAGE_TEST_RESULT_DIR=${_result_dir}"

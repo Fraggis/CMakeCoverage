@@ -48,18 +48,23 @@ function(_cmake_coverage_enable_msvc)
         BASE_DIR "${CMAKE_BINARY_DIR}"
     )
     set(_work_dir "${CMAKE_BINARY_DIR}/coverage/msvc")
+    set(_session_file "${CMAKE_BINARY_DIR}/coverage/.cmakecoverage-session")
+    file(REMOVE "${_session_file}" "${_session_file}.used")
     set(_package_dir "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../scripts/msvc")
     set(_report_file "${_coverage_dir}/coverage.info")
 
     add_custom_target(cmake_coverage_clean
+        COMMAND "${CMAKE_COMMAND}" -E rm -f "${_session_file}" "${_session_file}.used"
         COMMAND "${CMAKE_COMMAND}" -E rm -rf "${_work_dir}/data"
         COMMAND "${CMAKE_COMMAND}" -E rm -f "${_report_file}"
         COMMAND "${CMAKE_COMMAND}" -E make_directory "${_work_dir}/data" "${_coverage_dir}"
+        COMMAND "${CMAKE_COMMAND}" -E touch "${_session_file}"
         COMMENT "Discarding previous MSVC coverage data"
         VERBATIM
     )
     add_custom_target(cmake_coverage_report
         COMMAND "${CMAKE_COMMAND}"
+            "-DCMAKECOVERAGE_SESSION_FILE=${_session_file}"
             "-DCMAKECOVERAGE_MSVC_CONSOLE=${CMAKECOVERAGE_MSVC_CONSOLE}"
             "-DCMAKECOVERAGE_MSVC_WORK_DIR=${_work_dir}"
             "-DCMAKECOVERAGE_REPORT_FILE=${_report_file}"

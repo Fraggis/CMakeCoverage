@@ -1,3 +1,21 @@
+cmake_minimum_required(VERSION 3.21)
+
+if(DEFINED COVERAGE_REPORT_FILE AND NOT COVERAGE_REPORT_FILE STREQUAL "")
+    get_filename_component(_coverage_output_dir "${COVERAGE_REPORT_FILE}" DIRECTORY)
+    set(_html_report_dir "${_coverage_output_dir}/html")
+    file(REMOVE "${COVERAGE_REPORT_FILE}")
+    file(REMOVE_RECURSE "${_html_report_dir}")
+    if(EXISTS "${COVERAGE_REPORT_FILE}" OR EXISTS "${_html_report_dir}")
+        message(WARNING "Could not remove the previous LLVM coverage report.")
+        set(_report_cleanup_failed TRUE)
+    endif()
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/../coverage-session.cmake")
+if(_report_cleanup_failed)
+    message(FATAL_ERROR "Could not remove the previous LLVM coverage report.")
+endif()
+
 foreach(_required_variable IN ITEMS
         COVERAGE_BUILD_DIR
         COVERAGE_PROFILE_DIR
@@ -230,11 +248,6 @@ message(STATUS
 # Generate a navigable HTML report from the same merged profiles and
 # executable set. Keep it beside the shared LCOV report so Debug and Release
 # runs replace the same HTML output without mixing raw profiles.
-get_filename_component(_coverage_output_dir
-    "${COVERAGE_REPORT_FILE}" DIRECTORY
-)
-set(_html_report_dir "${_coverage_output_dir}/html")
-file(REMOVE_RECURSE "${_html_report_dir}")
 file(MAKE_DIRECTORY "${_html_report_dir}")
 
 set(_show_command
@@ -263,6 +276,7 @@ execute_process(
 )
 if(NOT "${_show_result}" STREQUAL "0")
     file(REMOVE_RECURSE "${_html_report_dir}")
+    file(REMOVE "${COVERAGE_REPORT_FILE}")
     message(FATAL_ERROR
         "llvm-cov show failed to generate the HTML branch report: "
         "${_show_error}${_show_output}"
@@ -271,6 +285,7 @@ endif()
 
 if(NOT EXISTS "${_html_report_dir}/index.html")
     file(REMOVE_RECURSE "${_html_report_dir}")
+    file(REMOVE "${COVERAGE_REPORT_FILE}")
     message(FATAL_ERROR
         "llvm-cov show completed but did not create "
         "${_html_report_dir}/index.html."

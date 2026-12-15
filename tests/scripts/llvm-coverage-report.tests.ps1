@@ -39,6 +39,7 @@ if "%~1"=="export" (
     type "%LLVM_REPORT_TEST_LCOV%"
     exit /b 0
 )
+if "%LLVM_REPORT_TEST_SHOW_FAILURE%"=="1" exit /b 3
 :next
 if "%~1"=="--output-dir" (
     mkdir "%~2" 2>nul
@@ -51,6 +52,7 @@ goto next
 '@ | Set-Content -LiteralPath $cov
 
     $report = Join-Path $directory 'coverage.info'
+    $session = Join-Path $directory '.cmakecoverage-session'
     $expectedDiagnostic = 'LLVM coverage report is empty. No coverage records were found in the generated report. This can happen when no coverage was recorded.'
     $cases = @(
         @{ name = 'valid'; content = "TN:`nSF:source.cpp`nDA:1,1`nend_of_record`n"; succeeds = $true }
@@ -69,15 +71,19 @@ goto next
     foreach ($case in $cases) {
         [IO.File]::WriteAllText($env:LLVM_REPORT_TEST_LCOV, $case.content)
         Set-Content -LiteralPath $env:LLVM_REPORT_TEST_COV_ARGS -Value ''
-        $diagnostic = & cmake "-DCOVERAGE_BUILD_DIR=$directory" `
-            "-DCOVERAGE_PROFILE_DIR=$profiles" `
-            "-DCOVERAGE_TEST_RESULT_DIR=$results" "-DCOVERAGE_REGISTERED_TESTS=$testName" `
-            "-DCOVERAGE_REPORT_FILE=$report" `
-            "-DCOVERAGE_PROFILE_FILE=$directory\coverage.profdata" `
-            '-DCOVERAGE_CONFIG=Debug' "-DCOVERAGE_CTEST_COMMAND=$ctest" `
-            "-DCOVERAGE_LLVM_PROFDATA=$profdata" "-DCOVERAGE_LLVM_COV=$cov" `
-            '-DCOVERAGE_IGNORE_FILENAME_REGEX=' `
-            -P $script 2>&1
+        Set-Content -LiteralPath $session -Value 'current session'
+        if ($case.name -eq 'valid') {
+            Set-Content -LiteralPath "$session.used" -Value 'old session'
+        }
+        $arguments = @("-DCMAKECOVERAGE_SESSION_FILE=$session", "-DCOVERAGE_BUILD_DIR=$directory",
+            "-DCOVERAGE_PROFILE_DIR=$profiles",
+            "-DCOVERAGE_TEST_RESULT_DIR=$results", "-DCOVERAGE_REGISTERED_TESTS=$testName",
+            "-DCOVERAGE_REPORT_FILE=$report",
+            "-DCOVERAGE_PROFILE_FILE=$directory\coverage.profdata",
+            '-DCOVERAGE_CONFIG=Debug', "-DCOVERAGE_CTEST_COMMAND=$ctest",
+            "-DCOVERAGE_LLVM_PROFDATA=$profdata", "-DCOVERAGE_LLVM_COV=$cov",
+            '-DCOVERAGE_IGNORE_FILENAME_REGEX=', '-P', $script)
+        $diagnostic = & cmake @arguments 2>&1
         $exitCode = $LASTEXITCODE
         $message = (($diagnostic -join ' ') -replace '\s+', ' ').Trim()
         $coverageArguments = Get-Content -LiteralPath $env:LLVM_REPORT_TEST_COV_ARGS -Raw
@@ -98,6 +104,17 @@ goto next
                     [regex]::Escape("SF:$($case.source)")) {
                 throw "Source file '$($case.source)' was omitted from the LCOV report."
             }
+            if ($case.name -eq 'valid') {
+                if ((Test-Path -LiteralPath $session) -or
+                    (Get-Content -LiteralPath "$session.used" -Raw).Trim() -ne 'current session') {
+                    throw 'Session consumption did not replace an existing used marker.'
+                }
+                $diagnostic = & cmake @arguments 2>&1
+                if ($LASTEXITCODE -eq 0 -or ($diagnostic -join ' ') -notmatch 'No open coverage session' -or
+                    (Test-Path -LiteralPath $report) -or (Test-Path -LiteralPath (Join-Path $directory 'html'))) {
+                    throw "A second report accepted the previous collection: $diagnostic"
+                }
+            }
         }
         elseif ($exitCode -eq 0 -or (Test-Path -LiteralPath $report) -or
             -not $message.Contains($expectedDiagnostic)) {
@@ -105,9 +122,33 @@ goto next
         }
     }
     [IO.File]::WriteAllText($env:LLVM_REPORT_TEST_LCOV, "SF:source.hpp`nDA:1,1`nend_of_record`n")
+    Set-Content -LiteralPath $session -Value 'current session'
+    Set-Content -LiteralPath $report -Value 'old report'
+    $env:LLVM_REPORT_TEST_SHOW_FAILURE = '1'
+    $diagnostic = & cmake @arguments 2>&1
+    if ($LASTEXITCODE -eq 0 -or ($diagnostic -join ' ') -notmatch 'llvm-cov show failed' -or
+        (Test-Path -LiteralPath $report) -or (Test-Path -LiteralPath (Join-Path $directory 'html')) -or
+        (Test-Path -LiteralPath $session)) {
+        throw "Failed HTML generation left a report or an open session: $diagnostic"
+    }
+    Remove-Item Env:\LLVM_REPORT_TEST_SHOW_FAILURE
+    $diagnostic = & cmake @arguments 2>&1
+    if ($LASTEXITCODE -eq 0 -or ($diagnostic -join ' ') -notmatch 'No open coverage session') {
+        throw "A failed report did not consume its session: $diagnostic"
+    }
+    Remove-Item -LiteralPath "$session.used" -Force
+    New-Item -ItemType Directory -Path "$session.used" | Out-Null
+    Set-Content -LiteralPath $session -Value 'current session'
+    $diagnostic = & cmake @arguments 2>&1
+    if ($LASTEXITCODE -eq 0 -or ($diagnostic -join ' ') -notmatch 'Session error' -or
+        (Test-Path -LiteralPath $session)) {
+        throw "A failed session rename did not invalidate the marker: $diagnostic"
+    }
+    Remove-Item -LiteralPath "$session.used" -Force
     foreach ($expression in @('test[.]cpp$', 'source dir[/\\]test[.]cpp$', '(one;two)[.]cpp$')) {
         Set-Content -LiteralPath $env:LLVM_REPORT_TEST_COV_ARGS -Value ''
-        $diagnostic = & cmake "-DCOVERAGE_BUILD_DIR=$directory" `
+        Set-Content -LiteralPath $session -Value ''
+        $diagnostic = & cmake "-DCMAKECOVERAGE_SESSION_FILE=$session" "-DCOVERAGE_BUILD_DIR=$directory" `
             "-DCOVERAGE_PROFILE_DIR=$profiles" `
             "-DCOVERAGE_TEST_RESULT_DIR=$results" "-DCOVERAGE_REGISTERED_TESTS=$testName" `
             "-DCOVERAGE_REPORT_FILE=$report" `
@@ -130,7 +171,8 @@ goto next
 
     # Consumer-supplied arguments are forwarded only to their corresponding LLVM command.
     Set-Content -LiteralPath $env:LLVM_REPORT_TEST_COV_ARGS -Value ''
-    $diagnostic = & cmake "-DCOVERAGE_BUILD_DIR=$directory" `
+    Set-Content -LiteralPath $session -Value ''
+    $diagnostic = & cmake "-DCMAKECOVERAGE_SESSION_FILE=$session" "-DCOVERAGE_BUILD_DIR=$directory" `
         "-DCOVERAGE_PROFILE_DIR=$profiles" `
         "-DCOVERAGE_TEST_RESULT_DIR=$results" "-DCOVERAGE_REGISTERED_TESTS=$testName" `
         "-DCOVERAGE_REPORT_FILE=$report" `
@@ -169,5 +211,5 @@ goto next
 }
 finally {
     Remove-Item -LiteralPath $directory -Recurse -Force
-    Remove-Item Env:\LLVM_REPORT_TEST_JSON, Env:\LLVM_REPORT_TEST_LCOV, Env:\LLVM_REPORT_TEST_COV_ARGS -ErrorAction SilentlyContinue
+    Remove-Item Env:\LLVM_REPORT_TEST_JSON, Env:\LLVM_REPORT_TEST_LCOV, Env:\LLVM_REPORT_TEST_COV_ARGS, Env:\LLVM_REPORT_TEST_SHOW_FAILURE -ErrorAction SilentlyContinue
 }

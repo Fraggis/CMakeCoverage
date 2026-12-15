@@ -1,3 +1,16 @@
+if(DEFINED CMAKECOVERAGE_REPORT_FILE AND NOT CMAKECOVERAGE_REPORT_FILE STREQUAL "")
+    file(REMOVE "${CMAKECOVERAGE_REPORT_FILE}")
+    if(EXISTS "${CMAKECOVERAGE_REPORT_FILE}")
+        message(WARNING "Could not remove the previous MSVC coverage report.")
+        set(_report_cleanup_failed TRUE)
+    endif()
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/../coverage-session.cmake")
+if(_report_cleanup_failed)
+    message(FATAL_ERROR "Could not remove the previous MSVC coverage report.")
+endif()
+
 foreach(_variable IN ITEMS
         CMAKECOVERAGE_MSVC_CONSOLE CMAKECOVERAGE_MSVC_WORK_DIR CMAKECOVERAGE_REPORT_FILE)
     if(NOT DEFINED ${_variable} OR "${${_variable}}" STREQUAL "")
@@ -5,7 +18,6 @@ foreach(_variable IN ITEMS
     endif()
 endforeach()
 
-file(REMOVE "${CMAKECOVERAGE_REPORT_FILE}")
 set(_work_dir "${CMAKECOVERAGE_MSVC_WORK_DIR}")
 file(GLOB _inputs "${_work_dir}/data/*.coverage")
 if(NOT _inputs)
@@ -44,6 +56,7 @@ execute_process(
     RESULT_VARIABLE _result
 )
 if(NOT _result EQUAL 0)
+    file(REMOVE "${CMAKECOVERAGE_REPORT_FILE}")
     message(FATAL_ERROR "Converting MSVC coverage to LCOV failed: ${_result}")
 endif()
 message(STATUS "MSVC coverage report generated: ${CMAKECOVERAGE_REPORT_FILE}")

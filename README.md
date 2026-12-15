@@ -95,8 +95,8 @@ The example includes three tracked configure presets:
   generator and MSBuild instrumentation.
 
 Configure and build using the CMake Tools status-bar actions. Run tests from
-the CMake Tools Test Explorer with coverage and generate a report using
-**Terminal → Run Task → Coverage: generate report**.
+the CMake Tools Test Explorer with coverage. The configured post-run target
+generates the report; a second report requires a fresh clean and collection.
 
 See [the example README](examples/basic/README.md) for prerequisites and the
 command-line workflow.

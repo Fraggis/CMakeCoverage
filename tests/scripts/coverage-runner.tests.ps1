@@ -98,7 +98,7 @@ exit /b %COVERAGE_TEST_EXIT%
         Set-Content -LiteralPath (Join-Path $directory 'Testing\TAG') -Value '' -NoNewline
         Remove-Item -LiteralPath $result, $invocations
         & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
-        if ($LASTEXITCODE -ne 0) { throw 'Runner failed to report an unknown CTest outcome.' }
+        if ($LASTEXITCODE -eq 0) { throw 'Runner accepted an unknown CTest outcome.' }
         $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
         if ($null -ne $outcome.ctestExitCode -or $outcome.collectorExitCode -ne 0) {
             throw 'A stale dashboard was accepted after an empty TAG.'
@@ -117,7 +117,7 @@ exit /b %COVERAGE_TEST_EXIT%
             }
             Remove-Item -LiteralPath $result, $invocations
             & $pwsh -NoProfile -File $runner $fakeCTest
-            if ($LASTEXITCODE -ne 0) { throw 'Runner failed to report an unusable TAG.' }
+            if ($LASTEXITCODE -eq 0) { throw 'Runner accepted an unusable TAG.' }
             $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
             if ($null -ne $outcome.ctestExitCode -or $outcome.collectorExitCode -ne 0 -or
                 @(Get-Content -LiteralPath $invocations).Count -ne 1) {
@@ -128,7 +128,7 @@ exit /b %COVERAGE_TEST_EXIT%
         Set-Content -LiteralPath $fakeCTest -Value "@echo off`r`necho run>Testing\TAG`r`necho ^<Site^>>Testing\run\Test.xml`r`nexit /b 8"
         Remove-Item -LiteralPath $result
         & $pwsh -NoProfile -File $runner $fakeCTest
-        if ($LASTEXITCODE -ne 0) { throw 'Runner failed to report malformed dashboard XML.' }
+        if ($LASTEXITCODE -eq 0) { throw 'Runner accepted malformed dashboard XML.' }
         $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
         if ($null -ne $outcome.ctestExitCode -or $outcome.collectorExitCode -ne 0) {
             throw 'Malformed dashboard XML was accepted.'
@@ -224,6 +224,7 @@ exit 8
         New-Item -ItemType Directory -Path (Join-Path $reportWork 'data') | Out-Null
         Set-Content -LiteralPath (Join-Path $reportWork 'data\invalid.coverage') -Value 'invalid'
         $report = Join-Path $directory 'coverage.info'
+        $session = Join-Path $directory '.cmakecoverage-session'
         Set-Content -LiteralPath $report -Value 'previous report'
         @'
 @echo off
@@ -231,12 +232,67 @@ echo Skipping invalid file
 echo ^<coverage/^>>"%~5"
 exit /b 0
 '@ | Set-Content -LiteralPath $fakeCollector
-        $diagnostic = & cmake "-DCMAKECOVERAGE_MSVC_CONSOLE=$fakeCollector" `
-            "-DCMAKECOVERAGE_MSVC_WORK_DIR=$reportWork" "-DCMAKECOVERAGE_REPORT_FILE=$report" `
-            -P (Join-Path $root 'cmake\scripts\msvc\coverage-report.cmake') 2>&1
+        $reportArguments = @("-DCMAKECOVERAGE_SESSION_FILE=$session",
+            "-DCMAKECOVERAGE_MSVC_CONSOLE=$fakeCollector",
+            "-DCMAKECOVERAGE_MSVC_WORK_DIR=$reportWork", "-DCMAKECOVERAGE_REPORT_FILE=$report",
+            '-P', (Join-Path $root 'cmake\scripts\msvc\coverage-report.cmake'))
+        $diagnostic = & cmake @reportArguments 2>&1
+        if ($LASTEXITCODE -eq 0 -or ($diagnostic -join ' ') -notmatch 'No open coverage session' -or
+            (Test-Path -LiteralPath $report)) {
+            throw 'MSVC report accepted data without a clean session.'
+        }
+        Set-Content -LiteralPath $session -Value 'current session'
+        Set-Content -LiteralPath "$session.used" -Value 'old session'
+        Set-Content -LiteralPath $report -Value 'previous report'
+        $diagnostic = & cmake @reportArguments 2>&1
         if ($LASTEXITCODE -eq 0 -or (Test-Path -LiteralPath $report) -or
-            ($diagnostic -join ' ') -notmatch 'skipped an invalid input') {
+            ($diagnostic -join ' ') -notmatch 'skipped an invalid input' -or
+            (Test-Path -LiteralPath $session) -or
+            (Get-Content -LiteralPath "$session.used" -Raw).Trim() -ne 'current session') {
             throw 'A successful merge that skipped invalid input was not rejected explicitly.'
+        }
+        Set-Content -LiteralPath $report -Value 'previous report'
+        $diagnostic = & cmake @reportArguments 2>&1
+        if ($LASTEXITCODE -eq 0 -or ($diagnostic -join ' ') -notmatch 'No open coverage session' -or
+            (Test-Path -LiteralPath $report)) {
+            throw 'MSVC report reused a session after a failed report.'
+        }
+
+        $msvcSource = Join-Path $directory 'msvc-project'
+        $msvcBuild = Join-Path $directory 'msvc-build'
+        New-Item -ItemType Directory -Path $msvcSource | Out-Null
+        $modulePath = (Join-Path $root 'cmake\CMakeCoverage.cmake').Replace('\', '/')
+        $collectorPath = $fakeCollector.Replace('\', '/')
+        @'
+cmake_minimum_required(VERSION 3.21)
+project(MsvcLifecycle NONE)
+include("@MODULE@")
+set(CMAKE_CXX_COMPILER_LOADED TRUE)
+set(CMAKE_CXX_COMPILER_ID MSVC)
+set(CMAKECOVERAGE_BACKEND MSVC)
+set(CMAKECOVERAGE_MSVC_CONSOLE "@COLLECTOR@" CACHE FILEPATH "")
+set(CMAKE_BUILD_TYPE Debug)
+cmake_coverage_enable()
+'@.Replace('@MODULE@', $modulePath).Replace('@COLLECTOR@', $collectorPath) |
+            Set-Content -LiteralPath (Join-Path $msvcSource 'CMakeLists.txt')
+        $diagnostic = & cmake -S $msvcSource -B $msvcBuild 2>&1
+        if ($LASTEXITCODE -ne 0) { throw "MSVC lifecycle configure failed: $diagnostic" }
+        $diagnostic = & cmake --build $msvcBuild --config Debug --target cmake_coverage_clean 2>&1
+        if ($LASTEXITCODE -ne 0) { throw "MSVC lifecycle clean failed: $diagnostic" }
+        $msvcData = Join-Path $msvcBuild 'coverage\msvc\data'
+        $msvcSession = Join-Path $msvcBuild 'coverage\.cmakecoverage-session'
+        Set-Content -LiteralPath (Join-Path $msvcData 'old.coverage') -Value 'old'
+        Set-Content -LiteralPath (Join-Path $msvcBuild 'coverage\unrelated.txt') -Value 'keep'
+        $diagnostic = & cmake --build $msvcBuild --config Debug --target cmake_coverage_report 2>&1
+        if ($LASTEXITCODE -eq 0 -or ($diagnostic -join ' ') -notmatch 'skipped an invalid input' -or
+            (Test-Path -LiteralPath $msvcSession)) {
+            throw "MSVC failed report did not consume its clean session: $diagnostic"
+        }
+        $diagnostic = & cmake --build $msvcBuild --config Debug --target cmake_coverage_clean 2>&1
+        if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $msvcSession) -or
+            (Test-Path -LiteralPath (Join-Path $msvcData 'old.coverage')) -or
+            -not (Test-Path -LiteralPath (Join-Path $msvcBuild 'coverage\unrelated.txt'))) {
+            throw "MSVC clean did not reopen the session and remove only its data: $diagnostic"
         }
 
         Remove-Item -LiteralPath (Join-Path $directory 'CMakeCache.txt')

@@ -40,8 +40,13 @@ if(REGISTER_OUTSIDE)
 endif()
 add_subdirectory(unrelated)
 add_subdirectory(scoped)
+if(SWITCH_BACKEND)
+    set(CMAKE_CXX_COMPILER_ID MSVC)
+    set(CMAKECOVERAGE_BACKEND MSVC)
+endif()
 cmake_coverage_enable()
 if(ENABLE_TWICE)
+    message(STATUS "Attempting second coverage enable")
     cmake_coverage_enable()
 endif()
 '@.Replace('@MODULE@', $module) | Set-Content -LiteralPath (Join-Path $source 'CMakeLists.txt')
@@ -72,9 +77,11 @@ endif()
         @{ name = 'default'; outside = 'ON' }
         @{ name = 'default-unregistered'; outside = 'OFF'; error = 'LLVM coverage tests must be registered with cmake_coverage_register_test(): outside.parent;outside.sibling' }
         @{ name = 'invalid-backend'; backend = 'NOT_A_BACKEND'; error = "Invalid CMAKECOVERAGE_BACKEND='NOT_A_BACKEND'" }
-        @{ name = 'enable-twice'; enableTwice = 'ON'; error = 'cmake_coverage_enable() may only be called once per build.' }
+        @{ name = 'enable-twice'; outside = 'ON'; enableTwice = 'ON'; error = 'cmake_coverage_enable() may only be called once per build.' }
+        @{ name = 'backend-switch'; outside = 'ON'; switchBackend = 'ON'; error = 'LLVM tests were registered with cmake_coverage_register_test(), but CMAKECOVERAGE_BACKEND selects MSVC.' }
         @{ name = 'scoped'; discoveryRoot = $scoped }
-        @{ name = 'relative'; discoveryRoot = '.' }
+        @{ name = 'relative'; discoveryRoot = '.'; outside = 'ON' }
+        @{ name = 'relative-scoped'; discoveryRoot = 'scoped' }
         @{ name = 'scoped-registered-outside'; discoveryRoot = $scoped; outside = 'ON' }
         @{ name = 'unregistered-inside'; discoveryRoot = $scoped; inside = 'OFF'; error = 'LLVM coverage tests must be registered with cmake_coverage_register_test(): inside.root' }
         @{ name = 'unregistered-nested'; discoveryRoot = $scoped; nested = 'OFF'; error = 'LLVM coverage tests must be registered with cmake_coverage_register_test(): inside.nested' }
@@ -118,6 +125,9 @@ endif()
         if ($case.ContainsKey('enableTwice')) {
             $arguments += "-DENABLE_TWICE=$($case.enableTwice)"
         }
+        if ($case.ContainsKey('switchBackend')) {
+            $arguments += "-DSWITCH_BACKEND=$($case.switchBackend)"
+        }
         if ($case.ContainsKey('discoveryRoot')) {
             $arguments += "-DCMAKECOVERAGE_TEST_DISCOVERY_ROOT:STRING=$($case.discoveryRoot)"
         }
@@ -127,6 +137,9 @@ endif()
         if ($case.ContainsKey('error')) {
             if ($exitCode -eq 0 -or -not $message.Contains($case.error)) {
                 throw "Case '$($case.name)' did not fail with the expected diagnostic: $message"
+            }
+            if ($case.name -eq 'enable-twice' -and -not $message.Contains('Attempting second coverage enable')) {
+                throw 'The repeated-enable case did not reach the second call.'
             }
             continue
         }
@@ -164,9 +177,47 @@ endif()
             }
         }
         $execution = & ctest --test-dir $build -C Debug --output-on-failure 2>&1
-        if ($LASTEXITCODE -ne 0 -or ($execution -join ' ') -notmatch '100% tests passed out of 4') {
+        if ($LASTEXITCODE -ne 0 -or ($execution -join ' ') -notmatch '100% tests passed(?:, 0 tests failed)? out of 4') {
             throw "Discovery changed test execution for '$($case.name)': $execution"
         }
+    }
+    $build = Join-Path $directory 'default'
+    $diagnostic = & cmake --build $build --config Debug --target cmake_coverage_report 2>&1
+    if ($LASTEXITCODE -eq 0 -or ($diagnostic -join ' ') -notmatch 'No open coverage session') {
+        throw "A report without a clean session was accepted: $diagnostic"
+    }
+    $profileDir = Join-Path $build 'coverage\profiles'
+    $resultDir = Join-Path $build 'coverage\results'
+    New-Item -ItemType Directory -Force -Path $profileDir, $resultDir | Out-Null
+    Set-Content -LiteralPath (Join-Path $profileDir 'stale.profraw') -Value 'stale'
+    Set-Content -LiteralPath (Join-Path $resultDir 'outside.parent.coverage.xml') -Value 'stale'
+    Set-Content -LiteralPath (Join-Path $resultDir 'unrelated.xml') -Value 'keep'
+    $htmlDir = Join-Path $build 'coverage\html'
+    New-Item -ItemType Directory -Path $htmlDir | Out-Null
+    Set-Content -LiteralPath (Join-Path $htmlDir 'index.html') -Value 'old report'
+    Set-Content -LiteralPath (Join-Path $build 'coverage\coverage.info') -Value 'old report'
+    $diagnostic = & cmake --build $build --config Debug --target cmake_coverage_clean 2>&1
+    if ($LASTEXITCODE -ne 0 -or (Test-Path (Join-Path $profileDir 'stale.profraw')) -or
+        (Test-Path (Join-Path $resultDir 'outside.parent.coverage.xml')) -or
+        (Test-Path $htmlDir) -or (Test-Path (Join-Path $build 'coverage\coverage.info')) -or
+        -not (Test-Path (Join-Path $resultDir 'unrelated.xml'))) {
+        throw "Coverage clean did not remove only its own previous data: $diagnostic"
+    }
+    $diagnostic = & cmake -S $source -B $build 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "Reconfiguration failed: $diagnostic" }
+    $diagnostic = & cmake --build $build --config Debug --target cmake_coverage_report 2>&1
+    if ($LASTEXITCODE -eq 0 -or ($diagnostic -join ' ') -notmatch 'No open coverage session') {
+        throw "Reconfiguration did not invalidate the coverage session: $diagnostic"
+    }
+    $diagnostic = & cmake --build $build --config Debug --target cmake_coverage_clean 2>&1
+    if ($LASTEXITCODE -ne 0) { throw "Coverage clean failed: $diagnostic" }
+    $diagnostic = & cmake --build $build --config Debug --target cmake_coverage_report 2>&1
+    if ($LASTEXITCODE -eq 0 -or ($diagnostic -join ' ') -notmatch 'No results for registered LLVM coverage tests') {
+        throw "A clean session with no results was not rejected: $diagnostic"
+    }
+    $diagnostic = & cmake --build $build --config Debug --target cmake_coverage_report 2>&1
+    if ($LASTEXITCODE -eq 0 -or ($diagnostic -join ' ') -notmatch 'No open coverage session') {
+        throw "A failed report did not consume its session: $diagnostic"
     }
     Write-Output 'LLVM coverage discovery tests passed.'
 }
