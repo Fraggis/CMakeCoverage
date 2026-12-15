@@ -33,9 +33,9 @@ function Initialize-CMakeCoverageVisualStudioEnvironment {
 
     $discoveryOutput = @(& $vswhere -latest -prerelease -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>&1)
     if ($LASTEXITCODE -ne 0) { throw "Visual Studio discovery failed (vswhere exit code $LASTEXITCODE): $($discoveryOutput -join [Environment]::NewLine)" }
-    $installationPath = @($discoveryOutput | Where-Object { "$_.".Trim() } | Select-Object -First 1)
+    $installationPath = @($discoveryOutput | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) } | Select-Object -First 1)
     if ($installationPath.Count -ne 1) { throw 'No Visual Studio installation with the x64 C++ build tools was found.' }
-    $installationPath = "$($installationPath[0])".Trim()
+    $installationPath = ([string]$installationPath[0]).Trim()
 
     $vsDevCmd = Join-Path $installationPath 'Common7\Tools\VsDevCmd.bat'
     if (-not (Test-Path -LiteralPath $vsDevCmd -PathType Leaf)) { throw "Visual Studio developer command script was not found: $vsDevCmd" }
@@ -47,11 +47,11 @@ function Initialize-CMakeCoverageVisualStudioEnvironment {
         $commandExitCode = $LASTEXITCODE
         if ($commandExitCode -ne 0) { throw "VsDevCmd.bat failed with exit code $commandExitCode. $($environmentLines -join [Environment]::NewLine)" }
         foreach ($line in $environmentLines) {
-            $separator = "$line".IndexOf('=')
+            $separator = ([string]$line).IndexOf('=')
             if ($separator -le 0) { continue }
-            $name = "$line".Substring(0, $separator)
+            $name = ([string]$line).Substring(0, $separator)
             if ($name -notmatch '^[A-Za-z_][A-Za-z0-9_]*$') { continue }
-            [Environment]::SetEnvironmentVariable($name, "$line".Substring($separator + 1), [EnvironmentVariableTarget]::Process)
+            [Environment]::SetEnvironmentVariable($name, ([string]$line).Substring($separator + 1), [EnvironmentVariableTarget]::Process)
         }
     }
     finally { Remove-Item -LiteralPath $batchFile -Force -ErrorAction SilentlyContinue }
