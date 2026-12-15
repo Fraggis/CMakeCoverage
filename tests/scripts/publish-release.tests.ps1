@@ -1,11 +1,11 @@
-# Tests release version selection in disposable local Git repositories.
+# Tests release version selection in disposable local Invoke-GitFixture repositories.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $sourceRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../..'))
 $releaseScript = Join-Path $sourceRoot 'Build/Publish-Release.ps1'
 $temp = Join-Path ([IO.Path]::GetTempPath()) ("CMakeCoverage-release-tests-" + [guid]::NewGuid().ToString('N'))
-function Git([string]$Directory, [string[]]$GitArguments) {
-    $result = @(& git -C $Directory @GitArguments 2>&1)
+function Invoke-GitFixture([string]$Directory, [string[]]$GitArguments) {
+    $result = @(& git.exe -C $Directory @GitArguments 2>&1)
     if ($LASTEXITCODE) { throw "git failed: $($result -join [Environment]::NewLine)" }
     return $result
 }
@@ -19,11 +19,11 @@ try {
     $work = Join-Path $temp 'work'
     $remote = Join-Path $temp 'remote.git'
     $null = New-Item -ItemType Directory $work
-    $null = Git $temp @('init','--bare',$remote)
-    $null = Git $work @('init','-b','main')
-    $null = Git $work @('config','user.name','Release Test')
-    $null = Git $work @('config','user.email','release-test@example.invalid')
-    $null = Git $work @('remote','add','origin',$remote)
+    $null = Invoke-GitFixture $temp @('init','--bare',$remote)
+    $null = Invoke-GitFixture $work @('init','-b','main')
+    $null = Invoke-GitFixture $work @('config','user.name','Release Test')
+    $null = Invoke-GitFixture $work @('config','user.email','release-test@example.invalid')
+    $null = Invoke-GitFixture $work @('remote','add','origin',$remote)
     $null = New-Item -ItemType Directory (Join-Path $work 'Build')
     $scripts = Join-Path $work 'tests/scripts'
     $null = New-Item -ItemType Directory $scripts
@@ -33,18 +33,18 @@ try {
     }
     $nl = [Environment]::NewLine
     Set-Content (Join-Path $work 'CHANGELOG.md') ("# Changelog$nl$nl## 1.0.0$nl")
-    $null = Git $work @('add','.')
-    $null = Git $work @('commit','-m','Initial fixture')
-    $null = Git $work @('push','-u','origin','main')
+    $null = Invoke-GitFixture $work @('add','.')
+    $null = Invoke-GitFixture $work @('commit','-m','Initial fixture')
+    $null = Invoke-GitFixture $work @('push','-u','origin','main')
     $output = RunWhatIf $work
     if ($output -notlike '*Selected release version: 1.0.0*') { throw 'First release did not default to 1.0.0.' }
 
-    $null = Git $work @('tag','-a','v1.0.0','-m','fixture tag')
-    $null = Git $work @('push','origin','refs/tags/v1.0.0')
+    $null = Invoke-GitFixture $work @('tag','-a','v1.0.0','-m','fixture tag')
+    $null = Invoke-GitFixture $work @('push','origin','refs/tags/v1.0.0')
     Set-Content (Join-Path $work 'CHANGELOG.md') ("# Changelog$nl$nl## 1.2.3$nl$nl## 1.1.0$nl$nl## 1.0.0$nl")
-    $null = Git $work @('add','CHANGELOG.md')
-    $null = Git $work @('commit','-m','Add next notes')
-    $null = Git $work @('push','origin','main')
+    $null = Invoke-GitFixture $work @('add','CHANGELOG.md')
+    $null = Invoke-GitFixture $work @('commit','-m','Add next notes')
+    $null = Invoke-GitFixture $work @('push','origin','main')
     $output = RunWhatIf $work
     if ($output -notlike '*Selected release version: 1.1.0*') { throw 'Minor version was not incremented.' }
     $output = RunWhatIf $work @('-Version','1.2.3')
