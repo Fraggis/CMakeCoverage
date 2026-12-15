@@ -10,7 +10,7 @@ function Git([string]$Directory, [string[]]$Args) {
     return $result
 }
 function RunWhatIf([string]$Directory, [string[]]$Args = @()) {
-    $result = @(& pwsh -NoProfile -File (Join-Path $Directory 'Build/Publish-Release.ps1') -WhatIf @Args 2>&1)
+    $result = @(& pwsh -NoProfile -File (Join-Path $Directory 'Build/Publish-Release.ps1') -WhatIf @ReleaseArguments 2>&1)
     if ($LASTEXITCODE) { throw "Release script failed: $($result -join [Environment]::NewLine)" }
     return ($result -join [Environment]::NewLine)
 }
