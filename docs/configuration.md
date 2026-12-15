@@ -76,6 +76,16 @@ cmake_coverage_register_test(
 
 The test must already have been declared with `add_test()`, and the target must be an executable. MSVC does not require this registration. Registered test names are also used as JUnit result filenames; avoid path separators, Windows-invalid filename characters, control characters, semicolons, trailing dots or spaces, and reserved Windows device names (for example `CON` or `NUL`). Registration is LLVM-only and is rejected whenever the selected backend is MSVC, including registration attempted before `cmake_coverage_enable()`.
 
+The discovery root controls automatic instrumentation, not whether registration
+is permitted. Tests registered against targets outside this directory tree
+remain accepted for compatibility, but those targets are not automatically
+instrumented. CMakeCoverage emits a warning for these registrations. Manually
+instrument an outside target if it should contribute coverage. An outside
+test that produces no profile is skipped during report generation; an outside
+test that produces a profile is included, along with its executable, in the
+report. Tests inside the discovery root remain subject to normal profile
+validation.
+
 The collector is discovered in the Visual Studio installation associated with the compiler. If automatic discovery does not find it, set `CMAKECOVERAGE_MSVC_CONSOLE` to the full path of `Microsoft.CodeCoverage.Console.exe`.
 
 MSVC instruments executable, shared-library, and module-library targets in the top-level CMake build. Visual Studio generators use an MSBuild target after the build step; Ninja uses a linker launcher. Other generators are rejected.
