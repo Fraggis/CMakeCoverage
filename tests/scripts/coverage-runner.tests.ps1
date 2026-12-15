@@ -275,6 +275,8 @@ set(CMAKE_BUILD_TYPE Debug)
 cmake_coverage_enable()
 '@.Replace('@MODULE@', $modulePath).Replace('@COLLECTOR@', $collectorPath) |
             Set-Content -LiteralPath (Join-Path $msvcSource 'CMakeLists.txt')
+        . (Join-Path $PSScriptRoot 'VisualStudioEnvironment.ps1')
+        Initialize-CMakeCoverageVisualStudioEnvironment
         $diagnostic = & cmake -S $msvcSource -B $msvcBuild -G Ninja 2>&1
         if ($LASTEXITCODE -ne 0) { throw "MSVC lifecycle configure failed: $diagnostic" }
         $diagnostic = & cmake --build $msvcBuild --config Debug --target cmake_coverage_clean 2>&1
