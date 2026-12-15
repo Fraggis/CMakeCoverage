@@ -103,9 +103,20 @@ the Microsoft collector wraps the test run.
 
 ## Scope and build-tree isolation
 
-Test discovery and registration validation use an explicit configurable CMake
-directory scope. A package included by a subproject must not silently instrument
-or validate every target in an unrelated part of a superbuild.
+The two backends have different scope semantics.
+
+For LLVM, `CMAKECOVERAGE_TEST_DISCOVERY_ROOT` selects the source-directory
+tree whose CTest tests are discovered and validated for registration. It also
+defines the CMake directory scope in which eligible targets are automatically
+instrumented. Tests registered outside that scope remain accepted for
+compatibility, but their executable targets are not automatically
+instrumented.
+
+The MSVC backend does not use
+`CMAKECOVERAGE_TEST_DISCOVERY_ROOT`. It recursively examines the CMake
+directory tree for eligible executable, shared-library, and module-library
+targets to instrument. MSVC collection then wraps the selected CTest
+invocation; test-to-executable registration is not part of this backend.
 
 Coverage profiles, test results, and reports default to locations inside the
 binary tree. Concurrent build trees must not share mutable coverage state by
@@ -124,13 +135,14 @@ across LLVM and MSVC.
 
 ## Validation strategy
 
-Before release, validate both backends in independent fixture projects:
+The MSVC Visual Studio generator workflow is covered by an end-to-end
+integration test in CI using the Microsoft collector. The MSVC Ninja paths
+have focused test-fixture coverage, but an end-to-end run using the real
+Microsoft collector with Ninja has not been established.
 
-- A small LLVM project using Clang and CTest.
-- A small MSVC project using Visual Studio and Ninja where supported by the
-  Microsoft collector.
-- A superbuild fixture to verify discovery and instrumentation scope.
-- CMake Tools workflows, in addition to command-line and CI workflows.
+LLVM validation uses Clang and CTest fixtures. Superbuild fixtures verify
+discovery and instrumentation scope. CMake Tools workflows are also exercised
+in addition to command-line and CI workflows.
 
 CppRefresh will be the first real consumer, but it must not be the only
 validation environment.
