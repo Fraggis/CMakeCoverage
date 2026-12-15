@@ -2,7 +2,7 @@
 .SYNOPSIS
 Validate, test, and prepare an annotated CMakeCoverage release tag.
 .DESCRIPTION
-Requires a clean main branch synchronized with the configured remote. Automatic
+Actual releases require a clean main branch synchronized with the configured
 versioning starts at 1.0.0, then increments the minor component of the highest
 canonical vMAJOR.MINOR.PATCH tag. -Version overrides the selection. CHANGELOG.md
 must already contain the matching heading. -Push publishes only the tag, which
@@ -32,13 +32,20 @@ function Convert-Version([string]$Value) {
     catch { throw "Version '$Value' exceeds the supported integer range." }
 }
 if (-not (Test-Path (Join-Path $root 'CHANGELOG.md') -PathType Leaf)) { throw 'CHANGELOG.md was not found.' }
-if (((Invoke-Git @('branch','--show-current')) -join '') -cne 'main') { throw 'Releases must be prepared from main.' }
+$branch = (Invoke-Git @('branch','--show-current')) -join ''
+if ($branch -cne 'main') {
+    if ($WhatIfPreference) { Write-Warning "Dry run is running from '$branch'; actual releases must be prepared from main." }
+    else { throw 'Releases must be prepared from main.' }
+}
 $head = (Invoke-Git @('rev-parse','HEAD')) -join ''
 if (@(Invoke-Git @('status','--porcelain=v1','--untracked-files=all')).Count) { throw 'The working tree must be clean.' }
 $null = Invoke-Git @('remote','get-url',$Remote)
 $refs = @(Invoke-Git @('ls-remote','--refs',$Remote,'refs/heads/main','refs/tags/v*'))
 $remoteMain = @($refs | Where-Object { ($_ -split '\s+')[1] -eq 'refs/heads/main' })
-if ($remoteMain.Count -ne 1 -or ($remoteMain[0] -split '\s+')[0] -cne $head) { throw "Remote '$Remote' main must match HEAD." }
+if ($remoteMain.Count -ne 1 -or ($remoteMain[0] -split '\\s+')[0] -cne $head) {
+    if ($WhatIfPreference) { Write-Warning "Dry run is not based on the current '$Remote' main commit; an actual release requires them to match." }
+    else { throw "Remote '$Remote' main must match HEAD." }
+}
 $tags = @(Invoke-Git @('tag','--list','v*'))
 $tags += @(foreach ($ref in $refs) { $f=$ref -split '\s+'; if ($f.Count -gt 1 -and $f[1] -match '^refs/tags/(v.+)$') { $Matches[1] } })
 $highest = $null
