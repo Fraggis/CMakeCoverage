@@ -16,3 +16,5 @@ and report-pipeline checks. The MSVC linker and runner tests use fake collector
 commands to verify argument forwarding, exit-code handling, instrumentation
 failure behavior, and rejection of incomplete report inputs. They do not
 replace end-to-end validation with the actual compiler and Microsoft collector.
+
+The Windows CI workflow also runs `msvc-visual-studio.integration.tests.ps1` with the actual Visual Studio generator and Microsoft Code Coverage collector (once, in the latest-CMake matrix leg). This complements the isolated tests above with an end-to-end configure, build, collect, and LCOV report check.
