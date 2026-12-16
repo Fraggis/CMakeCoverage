@@ -48,7 +48,7 @@ exit /b %COVERAGE_TEST_EXIT%
             throw 'CTest adapter wrote the deprecated result file.'
         }
         $calls = @(Get-Content -LiteralPath $invocations)
-        if ($calls.Count -ne 1 -or $calls[0] -cne "[-R test name --output-junit $directory\\coverage\\results\\test name.coverage.xml] [$directory] [forwarded]") {
+        if ($calls.Count -ne 1 -or $calls[0] -cne "[-R test name --output-junit $directory\coverage\results\test name.coverage.xml] [$directory] [forwarded]") {
             throw "CTest adapter did not preserve the invocation: $calls"
         }
         if (Test-Path -LiteralPath (Join-Path $directory 'Testing')) {
