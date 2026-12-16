@@ -3,10 +3,6 @@
   "cmake.configurePreset": "llvm-ninja",
   "cmake.buildPreset": "llvm-ninja",
   "cmake.testPreset": "llvm-ninja",
-  "cmake.ctestArgs": [
-    "--output-junit",
-    "${buildDirectory}/coverage/results/${testName}.coverage.xml"
-  ],
   "cmake.ctest.parallelJobs": 1,
   "cmake.coverageRunner": {
     "command": "pwsh",
