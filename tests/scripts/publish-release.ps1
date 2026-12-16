@@ -28,7 +28,7 @@ try {
     $scripts = Join-Path $work 'tests/scripts'
     $null = New-Item -ItemType Directory $scripts
     Copy-Item $releaseScript (Join-Path $work 'Build/Publish-Release.ps1')
-    foreach ($name in @('llvm-coverage-discovery.tests.ps1','llvm-coverage-report.tests.ps1','coverage-runner.tests.ps1','msvc-coverage-link.tests.ps1','msvc-coverage-lcov.tests.ps1','msvc-visual-studio.integration.tests.ps1')) {
+    foreach ($name in @('llvm-coverage-discovery.ps1','llvm-coverage-report.ps1','coverage-runner.ps1','msvc-coverage-link.ps1','msvc-coverage-lcov.ps1','msvc-visual-studio.integration.ps1')) {
         Set-Content (Join-Path $scripts $name) '# fixture'
     }
     $nl = [Environment]::NewLine
