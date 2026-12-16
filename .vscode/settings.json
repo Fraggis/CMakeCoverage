@@ -1,10 +1,6 @@
 {
   "cmake.sourceDirectory": "${workspaceFolder}/examples/basic",
   "cmake.useCMakePresets": "always",
-  "cmake.ctestArgs": [
-    "--output-junit",
-    "coverage/results/${testName}.coverage.xml"
-  ],
   "cmake.ctest.parallelJobs": 1,
   "cmake.coverageRunner": {
     "command": "pwsh",
