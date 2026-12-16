@@ -40,7 +40,7 @@ exit /b %COVERAGE_TEST_EXIT%
         }
 
         Remove-Item -LiteralPath $result, $invocations
-        Remove-Item -LiteralPath (Join-Path $directory 'Testing') -Recurse -Force
+        Remove-Item -LiteralPath (Join-Path $directory 'Testing') -Recurse -Force -ErrorAction SilentlyContinue
         $env:COVERAGE_CTEST_INVOCATION = @{
             command = $fakeCTest
             arguments = @('-R', 'test name')
