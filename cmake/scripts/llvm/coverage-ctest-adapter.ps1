@@ -6,10 +6,8 @@ try {
     & $invocation.command @($invocation.arguments)
     $code = $LASTEXITCODE
 
-    # CTest's process exit code is the execution result. Dashboard XML is
-    # optional reporting data and must not be required by the coverage protocol.
-    $outcome = @{ ctestExitCode = $code; collectorExitCode = 0 } | ConvertTo-Json -Compress
-    [IO.File]::WriteAllText($env:CMAKE_TOOLS_COVERAGE_RESULT, $outcome, [Text.UTF8Encoding]::new($false))
+    # CMake Tools reads individual test outcomes from the fresh dashboard XML.
+    # The runner exit code reports adapter/collection failures, not test failures.
     exit 0
 }
 catch {
