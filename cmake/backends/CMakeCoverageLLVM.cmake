@@ -109,20 +109,12 @@ function(_cmake_coverage_register_llvm_test)
     list(APPEND _updated_environment "LLVM_PROFILE_FILE=${_test_profile_dir}/%p.profraw")
     set_property(TEST "${ARG_NAME}" PROPERTY ENVIRONMENT "${_updated_environment}")
     set_property(GLOBAL APPEND PROPERTY _CMAKECOVERAGE_LLVM_REGISTERED_TESTS "${ARG_NAME}")
-    string(SHA256 _test_id "${ARG_NAME}")
     set_property(GLOBAL PROPERTY
         "_CMAKECOVERAGE_LLVM_TEST_TARGET_${_test_id}" "${ARG_TARGET}"
     )
 endfunction()
 
 function(_cmake_coverage_enable_llvm)
-    if(CMAKE_VERSION VERSION_LESS 3.21)
-        message(FATAL_ERROR
-            "The LLVM coverage workflow requires CMake 3.21 or newer for "
-            "CTest's --output-junit option."
-        )
-    endif()
-
     set(CMAKECOVERAGE_TEST_DISCOVERY_ROOT "${CMAKE_SOURCE_DIR}" CACHE PATH
         "Source directory whose tests must be registered for LLVM coverage"
     )
