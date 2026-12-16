@@ -13,7 +13,7 @@ try {
     $invocations = Join-Path $directory 'invocations.txt'
     @'
 @echo off
-echo [%*] [%CD%] [%COVERAGE_TEST_ENV%]>>"%COVERAGE_TEST_INVOCATIONS%"
+echo [%~1] [%~2] [%~3] [%~4] [%CD%] [%COVERAGE_TEST_ENV%]>>"%COVERAGE_TEST_INVOCATIONS%"
 exit /b %COVERAGE_TEST_EXIT%
 '@ | Set-Content -LiteralPath $fakeCTest
     Set-Content -LiteralPath (Join-Path $directory 'cmakecoverage-mode.txt') -Value 'llvm'
@@ -32,7 +32,7 @@ exit /b %COVERAGE_TEST_EXIT%
             throw 'LLVM dispatcher wrote the deprecated CTest result file.'
         }
         $calls = @(Get-Content -LiteralPath $invocations)
-        if ($calls.Count -ne 1 -or $calls[0] -cne "[-R test name --output-junit $directory\\coverage\\results\\test name.coverage.xml] [$directory] [forwarded]") {
+        if ($calls.Count -ne 1 -or $calls[0] -cne "[-R] [test name] [--output-junit] [$directory\coverage\results\test name.coverage.xml] [$directory] [forwarded]") {
             throw "CTest arguments, environment, working directory, or invocation count were incorrect: $calls"
         }
 
