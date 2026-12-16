@@ -15,9 +15,6 @@ try {
     @'
 @echo off
 echo [%~1] [%~2] [%CD%] [%COVERAGE_TEST_ENV%]>>"%COVERAGE_TEST_INVOCATIONS%"
-if not exist Testing\run mkdir Testing\run
-echo run>Testing\TAG
-copy /y "%COVERAGE_TEST_TEMPLATE%" "Testing\run\Test.xml" >nul
 exit /b %COVERAGE_TEST_EXIT%
 '@ | Set-Content -LiteralPath $fakeCTest
     Set-Content -LiteralPath (Join-Path $directory 'cmakecoverage-mode.txt') -Value 'llvm'
@@ -31,23 +28,30 @@ exit /b %COVERAGE_TEST_EXIT%
     Push-Location $directory
     try {
         & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
-        if ($LASTEXITCODE -ne 0) { throw 'LLVM dispatcher treated a CTest test failure as a runner failure.' }
-        if (Test-Path -LiteralPath $result) { throw 'LLVM dispatcher wrote a result file.' }
+        if ($LASTEXITCODE -ne 0) { throw 'LLVM dispatcher failed.' }
+        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
+        if ($outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 0) {
+            throw 'LLVM dispatcher did not preserve the CTest result.'
+        }
         $calls = @(Get-Content -LiteralPath $invocations)
         if ($calls.Count -ne 1 -or $calls[0] -cne "[-R] [test name] [$directory] [forwarded]") {
             throw "CTest arguments, environment, working directory, or invocation count were incorrect: $calls"
         }
 
-        Remove-Item -LiteralPath $invocations
+        Remove-Item -LiteralPath $result, $invocations
+        Remove-Item -LiteralPath (Join-Path $directory 'Testing') -Recurse -Force -ErrorAction SilentlyContinue
         $env:COVERAGE_CTEST_INVOCATION = @{
             command = $fakeCTest
             arguments = @('-R', 'test name')
         } | ConvertTo-Json -Compress
         & $pwsh -NoProfile -File $adapter
-        if ($LASTEXITCODE -ne 0) { throw 'CTest adapter propagated the CTest test exit code.' }
-        $calls = @(Get-Content -LiteralPath $invocations)
-        if ($calls.Count -ne 1 -or $calls[0] -cne "[-R] [test name] [$directory] [forwarded]") {
-            throw "CTest adapter arguments, environment, working directory, or invocation count were incorrect: $calls"
+        if ($LASTEXITCODE -ne 0) { throw 'CTest adapter failed without dashboard output.' }
+        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
+        if ($outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 0) {
+            throw 'CTest adapter did not preserve the CTest process exit code without dashboard output.'
+        }
+        if (Test-Path -LiteralPath (Join-Path $directory 'Testing')) {
+            throw 'The LLVM adapter unexpectedly created or required CTest dashboard results.'
         }
 
         # The standalone LLVM command-line path still propagates CTest's exit code.
