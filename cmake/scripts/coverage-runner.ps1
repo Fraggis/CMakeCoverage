@@ -4,10 +4,7 @@ try {
     if ($args.Count -lt 1) {
         throw 'A CTest command line is required.'
     }
-    $isCMakeTools = -not [string]::IsNullOrWhiteSpace($env:CMAKE_TOOLS_COVERAGE_RESULT)
-    if ($isCMakeTools -and [string]::IsNullOrWhiteSpace($env:CMAKE_TOOLS_COVERAGE_TEST_NAMES)) {
-        throw 'CMake Tools coverage test names are required when using the CMake Tools result protocol.'
-    }
+    $isCMakeTools = -not [string]::IsNullOrWhiteSpace($env:CMAKE_TOOLS_COVERAGE_TEST_NAMES)
     $metadata = Join-Path (Get-Location).Path 'cmakecoverage-mode.txt'
     if (-not (Test-Path -LiteralPath $metadata -PathType Leaf)) {
         throw "CMakeCoverage mode metadata not found: $metadata. Reconfigure the build."
@@ -35,7 +32,7 @@ try {
         }
         'msvc' {
             # The MSVC runner owns the collector invocation and supports both
-            # the CMake Tools result protocol and direct command-line use.
+            # the CMake Tools runner protocol and direct command-line use.
             $adapter = Join-Path $PSScriptRoot 'msvc\coverage-runner.ps1'
             & (Join-Path $PSHOME 'pwsh.exe') -NoProfile -File $adapter @args
             exit $LASTEXITCODE

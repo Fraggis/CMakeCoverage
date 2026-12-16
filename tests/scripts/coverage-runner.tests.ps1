@@ -15,9 +15,9 @@ try {
     @'
 @echo off
 echo [%~1] [%~2] [%CD%] [%COVERAGE_TEST_ENV%]>>"%COVERAGE_TEST_INVOCATIONS%"
-    if not exist Testing\run mkdir Testing\run
-    echo run>Testing\TAG
-    copy /y "%COVERAGE_TEST_TEMPLATE%" "Testing\run\Test.xml" >nul
+if not exist Testing\run mkdir Testing\run
+echo run>Testing\TAG
+copy /y "%COVERAGE_TEST_TEMPLATE%" "Testing\run\Test.xml" >nul
 exit /b %COVERAGE_TEST_EXIT%
 '@ | Set-Content -LiteralPath $fakeCTest
     Set-Content -LiteralPath (Join-Path $directory 'cmakecoverage-mode.txt') -Value 'llvm'
@@ -26,112 +26,28 @@ exit /b %COVERAGE_TEST_EXIT%
     $env:COVERAGE_TEST_INVOCATIONS = $invocations
     $env:COVERAGE_TEST_TEMPLATE = Join-Path $directory 'test-template.xml'
     Set-Content -LiteralPath $env:COVERAGE_TEST_TEMPLATE -Value '<Site><Testing><EndDateTime>done</EndDateTime><EndTestTime>1</EndTestTime></Testing></Site>'
-    $env:CMAKE_TOOLS_COVERAGE_RESULT = $result
     $env:CMAKE_TOOLS_COVERAGE_TEST_NAMES = '["test name"]'
 
     Push-Location $directory
     try {
         & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
-        if ($LASTEXITCODE -ne 0) { throw 'LLVM dispatcher failed.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 0) {
-            throw 'LLVM dispatcher did not preserve the CTest result.'
-        }
+        if ($LASTEXITCODE -ne 0) { throw 'LLVM dispatcher treated a CTest test failure as a runner failure.' }
+        if (Test-Path -LiteralPath $result) { throw 'LLVM dispatcher wrote a result file.' }
         $calls = @(Get-Content -LiteralPath $invocations)
         if ($calls.Count -ne 1 -or $calls[0] -cne "[-R] [test name] [$directory] [forwarded]") {
             throw "CTest arguments, environment, working directory, or invocation count were incorrect: $calls"
         }
 
-        Remove-Item -LiteralPath $result, $invocations
-        Remove-Item -LiteralPath (Join-Path $directory 'Testing') -Recurse -Force
+        Remove-Item -LiteralPath $invocations
         $env:COVERAGE_CTEST_INVOCATION = @{
             command = $fakeCTest
             arguments = @('-R', 'test name')
         } | ConvertTo-Json -Compress
         & $pwsh -NoProfile -File $adapter
-        if ($LASTEXITCODE -ne 0) { throw 'CTest adapter failed.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 0) {
-            throw 'CTest adapter did not record the intermediate test result.'
-        }
+        if ($LASTEXITCODE -ne 0) { throw 'CTest adapter propagated the CTest test exit code.' }
         $calls = @(Get-Content -LiteralPath $invocations)
         if ($calls.Count -ne 1 -or $calls[0] -cne "[-R] [test name] [$directory] [forwarded]") {
             throw "CTest adapter arguments, environment, working directory, or invocation count were incorrect: $calls"
-        }
-
-        Remove-Item -LiteralPath $result, $invocations
-        Set-Content -LiteralPath (Join-Path $directory 'Testing\TAG') -Value '' -NoNewline
-        Remove-Item -LiteralPath (Join-Path $directory 'Testing\run\Test.xml')
-        $env:COVERAGE_TEST_EXIT = '0'
-        & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
-        if ($LASTEXITCODE -ne 0) { throw 'Empty previous TAG prevented CTest execution.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($outcome.ctestExitCode -ne 0 -or $outcome.collectorExitCode -ne 0) {
-            throw 'Passing CTest result after empty TAG was not reported.'
-        }
-        $calls = @(Get-Content -LiteralPath $invocations)
-        if ($calls.Count -ne 1 -or $calls[0] -cne "[-R] [test name] [$directory] [forwarded]") {
-            throw "CTest was not invoked exactly once with its supplied context: $calls"
-        }
-
-        Remove-Item -LiteralPath $result, $invocations, (Join-Path $directory 'Testing\run\Test.xml')
-        Set-Content -LiteralPath (Join-Path $directory 'Testing\TAG') -Value '' -NoNewline
-        $env:COVERAGE_TEST_EXIT = '8'
-        & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($LASTEXITCODE -ne 0 -or $outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 0 -or
-            @(Get-Content -LiteralPath $invocations).Count -ne 1) {
-            throw 'Failing CTest result after empty TAG was not reported.'
-        }
-
-        Set-Content -LiteralPath $fakeCTest -Value "@echo off`r`nexit /b 8"
-        Remove-Item -LiteralPath $result
-        & $pwsh -NoProfile -File $adapter
-        if ($LASTEXITCODE -eq 0) { throw 'Unchanged CTest results were accepted.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($null -ne $outcome.ctestExitCode) {
-            throw 'An unchanged CTest result was reported as current.'
-        }
-
-        # A newly written TAG must not make an older dashboard result current.
-        Set-Content -LiteralPath $fakeCTest -Value "@echo off`r`necho invoked>>`"%COVERAGE_TEST_INVOCATIONS%`"`r`necho run>Testing\TAG`r`nexit /b 8"
-        Set-Content -LiteralPath (Join-Path $directory 'Testing\TAG') -Value '' -NoNewline
-        Remove-Item -LiteralPath $result, $invocations
-        & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
-        if ($LASTEXITCODE -eq 0) { throw 'Runner accepted an unknown CTest outcome.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($null -ne $outcome.ctestExitCode -or $outcome.collectorExitCode -ne 0) {
-            throw 'A stale dashboard was accepted after an empty TAG.'
-        }
-        if (@(Get-Content -LiteralPath $invocations).Count -ne 1) {
-            throw 'CTest was not invoked exactly once for a stale dashboard.'
-        }
-
-        foreach ($tagContents in @('', '../invalid', 'missing')) {
-            Set-Content -LiteralPath $fakeCTest -Value "@echo off`r`necho invoked>>`"%COVERAGE_TEST_INVOCATIONS%`"`r`nexit /b 8"
-            if ($tagContents -eq 'missing') {
-                Remove-Item -LiteralPath (Join-Path $directory 'Testing\TAG')
-            }
-            else {
-                Set-Content -LiteralPath (Join-Path $directory 'Testing\TAG') -Value $tagContents -NoNewline
-            }
-            Remove-Item -LiteralPath $result, $invocations
-            & $pwsh -NoProfile -File $runner $fakeCTest
-            if ($LASTEXITCODE -eq 0) { throw 'Runner accepted an unusable TAG.' }
-            $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-            if ($null -ne $outcome.ctestExitCode -or $outcome.collectorExitCode -ne 0 -or
-                @(Get-Content -LiteralPath $invocations).Count -ne 1) {
-                throw 'An unusable TAG was accepted or CTest was not invoked exactly once.'
-            }
-        }
-
-        Set-Content -LiteralPath $fakeCTest -Value "@echo off`r`necho run>Testing\TAG`r`necho ^<Site^>>Testing\run\Test.xml`r`nexit /b 8"
-        Remove-Item -LiteralPath $result
-        & $pwsh -NoProfile -File $runner $fakeCTest
-        if ($LASTEXITCODE -eq 0) { throw 'Runner accepted malformed dashboard XML.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($null -ne $outcome.ctestExitCode -or $outcome.collectorExitCode -ne 0) {
-            throw 'Malformed dashboard XML was accepted.'
         }
 
         # The MSVC branch delegates to the package runner, which wraps the
@@ -160,10 +76,6 @@ exit /b 8
         Remove-Item -LiteralPath $result, $invocations -ErrorAction SilentlyContinue
         & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
         if ($LASTEXITCODE -ne 0) { throw 'MSVC runner failed.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 0) {
-            throw 'MSVC runner did not report CTest and collector outcomes separately.'
-        }
         $calls = @(Get-Content -LiteralPath $invocations)
         if ($calls.Count -ne 1 -or $calls[0] -cne "[-R] [test name] [$directory] [forwarded]") {
             throw "MSVC runner did not preserve the CTest invocation: $calls"
@@ -187,8 +99,7 @@ exit 8
         $diagnostic = & $pwsh -NoProfile -File $runner $pwsh -NoProfile -File $argumentScript @originalArguments 2>&1
         $runnerExit = $LASTEXITCODE
         $invocation = Get-Content -LiteralPath $invocations -Raw | ConvertFrom-Json
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($runnerExit -ne 0 -or $outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 0 -or
+        if ($runnerExit -ne 0 -or
             ($invocation.arguments | ConvertTo-Json -Compress) -cne ($originalArguments | ConvertTo-Json -Compress) -or
             $invocation.cwd -cne $directory -or $invocation.environment -cne 'forwarded' -or
             ($diagnostic -join ' ') -notmatch 'visible stdout' -or ($diagnostic -join ' ') -notmatch 'visible stderr') {
@@ -198,24 +109,27 @@ exit 8
         foreach ($outputMode in @('missing', 'empty')) {
             $env:COVERAGE_TEST_OUTPUT = $outputMode
             & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
-            $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-            if ($LASTEXITCODE -ne 0 -or $outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 1) {
+            if ($LASTEXITCODE -eq 0) {
                 throw "A $outputMode coverage file was accepted."
             }
         }
         $env:COVERAGE_TEST_OUTPUT = 'normal'
         & $pwsh -NoProfile -File $runner (Join-Path $directory 'missing.exe')
         $runnerExit = $LASTEXITCODE
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($runnerExit -eq 0 -or $null -ne $outcome.ctestExitCode -or $outcome.collectorExitCode -ne 0) {
-            throw 'Failure to start CTest was reported as a successful runner invocation.'
+        if ($runnerExit -ne 0) {
+            throw 'CTest execution status incorrectly changed the coverage-runner status.'
         }
 
-        $env:COVERAGE_TEST_COLLECTOR_EXIT = '3'
-        Remove-Item -LiteralPath $result, $invocations
+        # Standalone CLI use still returns CTest's exit code when collection succeeds.
+        Remove-Item Env:CMAKE_TOOLS_COVERAGE_TEST_NAMES
         & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($LASTEXITCODE -ne 0 -or $null -ne $outcome.ctestExitCode -or $outcome.collectorExitCode -ne 3 -or
+        if ($LASTEXITCODE -ne 8) { throw 'Standalone MSVC runner did not preserve the CTest exit code.' }
+        $env:CMAKE_TOOLS_COVERAGE_TEST_NAMES = '[\"test name\"]'
+
+        $env:COVERAGE_TEST_COLLECTOR_EXIT = '3'
+        Remove-Item -LiteralPath $result, $invocations -ErrorAction SilentlyContinue
+        & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
+        if ($LASTEXITCODE -eq 0 -or
             (Test-Path -LiteralPath $invocations)) {
             throw 'Collector failure was not reported independently of CTest.'
         }

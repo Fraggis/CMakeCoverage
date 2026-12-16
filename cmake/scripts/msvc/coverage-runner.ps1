@@ -6,10 +6,13 @@ if ($env:CMAKECOVERAGE_MSVC_CTEST) {
     Remove-Item Env:CMAKECOVERAGE_MSVC_CTEST
     try {
         & $invocation.command @($invocation.arguments)
-        [IO.File]::WriteAllText($invocation.exitCodeFile, "$LASTEXITCODE")
+        $ctestExitCode = $LASTEXITCODE
+        if ($null -eq $ctestExitCode) { $ctestExitCode = 1 }
+        [IO.File]::WriteAllText($invocation.exitCodeFile, "$ctestExitCode")
     }
     catch {
         [Console]::Error.WriteLine("Could not run CTest: $($_.Exception.Message)")
+        [IO.File]::WriteAllText($invocation.exitCodeFile, '1')
     }
     exit 0
 }
@@ -17,6 +20,7 @@ if ($env:CMAKECOVERAGE_MSVC_CTEST) {
 $exitCodeFile = $null
 $ctestExitCode = $null
 $collectorExitCode = $null
+$isCMakeTools = -not [string]::IsNullOrWhiteSpace($env:CMAKE_TOOLS_COVERAGE_TEST_NAMES)
 try {
     if ($args.Count -lt 1) {
         throw 'A CTest command line is required.'
@@ -64,23 +68,20 @@ try {
         [Console]::Error.WriteLine("The collector did not write a nonempty coverage file: $output.")
         $collectorExitCode = 1
     }
-    if ($collectorExitCode -eq 0 -and $null -eq $ctestExitCode) {
+    if ($collectorExitCode -ne 0) { exit $collectorExitCode }
+    if ($null -eq $ctestExitCode) {
         throw 'The collector completed, but CTest did not report an exit status.'
     }
-    if ($env:CMAKE_TOOLS_COVERAGE_RESULT) {
-        $result = @{ ctestExitCode = $ctestExitCode; collectorExitCode = $collectorExitCode } | ConvertTo-Json -Compress
-        [IO.File]::WriteAllText($env:CMAKE_TOOLS_COVERAGE_RESULT, $result, [Text.UTF8Encoding]::new($false))
+
+    if ($isCMakeTools) {
+        # CMake Tools determines test outcomes from the fresh, complete
+        # dashboard XML. The runner status is reserved for collection errors.
         exit 0
     }
-    if ($collectorExitCode -ne 0) { exit 1 }
     exit $ctestExitCode
 }
 catch {
     [Console]::Error.WriteLine("CMakeCoverage MSVC runner failed: $($_.Exception.Message)")
-    if ($env:CMAKE_TOOLS_COVERAGE_RESULT) {
-        $result = @{ ctestExitCode = $ctestExitCode; collectorExitCode = $collectorExitCode } | ConvertTo-Json -Compress
-        [IO.File]::WriteAllText($env:CMAKE_TOOLS_COVERAGE_RESULT, $result, [Text.UTF8Encoding]::new($false))
-    }
     exit 1
 }
 finally {
