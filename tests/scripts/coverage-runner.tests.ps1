@@ -15,9 +15,6 @@ try {
     @'
 @echo off
 echo [%~1] [%~2] [%CD%] [%COVERAGE_TEST_ENV%]>>"%COVERAGE_TEST_INVOCATIONS%"
-    if not exist Testing\run mkdir Testing\run
-    echo run>Testing\TAG
-    copy /y "%COVERAGE_TEST_TEMPLATE%" "Testing\run\Test.xml" >nul
 exit /b %COVERAGE_TEST_EXIT%
 '@ | Set-Content -LiteralPath $fakeCTest
     Set-Content -LiteralPath (Join-Path $directory 'cmakecoverage-mode.txt') -Value 'llvm'
@@ -49,89 +46,13 @@ exit /b %COVERAGE_TEST_EXIT%
             arguments = @('-R', 'test name')
         } | ConvertTo-Json -Compress
         & $pwsh -NoProfile -File $adapter
-        if ($LASTEXITCODE -ne 0) { throw 'CTest adapter failed.' }
+        if ($LASTEXITCODE -ne 0) { throw 'CTest adapter failed without dashboard output.' }
         $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
         if ($outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 0) {
-            throw 'CTest adapter did not record the intermediate test result.'
+            throw 'CTest adapter did not preserve the CTest process exit code without dashboard output.'
         }
-        $calls = @(Get-Content -LiteralPath $invocations)
-        if ($calls.Count -ne 1 -or $calls[0] -cne "[-R] [test name] [$directory] [forwarded]") {
-            throw "CTest adapter arguments, environment, working directory, or invocation count were incorrect: $calls"
-        }
-
-        Remove-Item -LiteralPath $result, $invocations
-        Set-Content -LiteralPath (Join-Path $directory 'Testing\TAG') -Value '' -NoNewline
-        Remove-Item -LiteralPath (Join-Path $directory 'Testing\run\Test.xml')
-        $env:COVERAGE_TEST_EXIT = '0'
-        & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
-        if ($LASTEXITCODE -ne 0) { throw 'Empty previous TAG prevented CTest execution.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($outcome.ctestExitCode -ne 0 -or $outcome.collectorExitCode -ne 0) {
-            throw 'Passing CTest result after empty TAG was not reported.'
-        }
-        $calls = @(Get-Content -LiteralPath $invocations)
-        if ($calls.Count -ne 1 -or $calls[0] -cne "[-R] [test name] [$directory] [forwarded]") {
-            throw "CTest was not invoked exactly once with its supplied context: $calls"
-        }
-
-        Remove-Item -LiteralPath $result, $invocations, (Join-Path $directory 'Testing\run\Test.xml')
-        Set-Content -LiteralPath (Join-Path $directory 'Testing\TAG') -Value '' -NoNewline
-        $env:COVERAGE_TEST_EXIT = '8'
-        & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($LASTEXITCODE -ne 0 -or $outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 0 -or
-            @(Get-Content -LiteralPath $invocations).Count -ne 1) {
-            throw 'Failing CTest result after empty TAG was not reported.'
-        }
-
-        Set-Content -LiteralPath $fakeCTest -Value "@echo off`r`nexit /b 8"
-        Remove-Item -LiteralPath $result
-        & $pwsh -NoProfile -File $adapter
-        if ($LASTEXITCODE -eq 0) { throw 'Unchanged CTest results were accepted.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($null -ne $outcome.ctestExitCode) {
-            throw 'An unchanged CTest result was reported as current.'
-        }
-
-        # A newly written TAG must not make an older dashboard result current.
-        Set-Content -LiteralPath $fakeCTest -Value "@echo off`r`necho invoked>>`"%COVERAGE_TEST_INVOCATIONS%`"`r`necho run>Testing\TAG`r`nexit /b 8"
-        Set-Content -LiteralPath (Join-Path $directory 'Testing\TAG') -Value '' -NoNewline
-        Remove-Item -LiteralPath $result, $invocations
-        & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
-        if ($LASTEXITCODE -eq 0) { throw 'Runner accepted an unknown CTest outcome.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($null -ne $outcome.ctestExitCode -or $outcome.collectorExitCode -ne 0) {
-            throw 'A stale dashboard was accepted after an empty TAG.'
-        }
-        if (@(Get-Content -LiteralPath $invocations).Count -ne 1) {
-            throw 'CTest was not invoked exactly once for a stale dashboard.'
-        }
-
-        foreach ($tagContents in @('', '../invalid', 'missing')) {
-            Set-Content -LiteralPath $fakeCTest -Value "@echo off`r`necho invoked>>`"%COVERAGE_TEST_INVOCATIONS%`"`r`nexit /b 8"
-            if ($tagContents -eq 'missing') {
-                Remove-Item -LiteralPath (Join-Path $directory 'Testing\TAG')
-            }
-            else {
-                Set-Content -LiteralPath (Join-Path $directory 'Testing\TAG') -Value $tagContents -NoNewline
-            }
-            Remove-Item -LiteralPath $result, $invocations
-            & $pwsh -NoProfile -File $runner $fakeCTest
-            if ($LASTEXITCODE -eq 0) { throw 'Runner accepted an unusable TAG.' }
-            $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-            if ($null -ne $outcome.ctestExitCode -or $outcome.collectorExitCode -ne 0 -or
-                @(Get-Content -LiteralPath $invocations).Count -ne 1) {
-                throw 'An unusable TAG was accepted or CTest was not invoked exactly once.'
-            }
-        }
-
-        Set-Content -LiteralPath $fakeCTest -Value "@echo off`r`necho run>Testing\TAG`r`necho ^<Site^>>Testing\run\Test.xml`r`nexit /b 8"
-        Remove-Item -LiteralPath $result
-        & $pwsh -NoProfile -File $runner $fakeCTest
-        if ($LASTEXITCODE -eq 0) { throw 'Runner accepted malformed dashboard XML.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($null -ne $outcome.ctestExitCode -or $outcome.collectorExitCode -ne 0) {
-            throw 'Malformed dashboard XML was accepted.'
+        if (Test-Path -LiteralPath (Join-Path $directory 'Testing')) {
+            throw 'The LLVM adapter unexpectedly created or required CTest dashboard results.'
         }
 
         # The MSVC branch delegates to the package runner, which wraps the
