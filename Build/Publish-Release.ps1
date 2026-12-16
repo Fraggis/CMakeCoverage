@@ -74,7 +74,7 @@ $changelog = [IO.File]::ReadAllText((Join-Path $root 'CHANGELOG.md'))
 if (-not [regex]::IsMatch($changelog,'(?m)^##\s+' + [regex]::Escape($vtext) + '\s*$')) { throw "CHANGELOG.md must contain heading '## $vtext'." }
 Write-Host "Selected release version: $vtext"
 Write-Host "Release commit: $head"
-$scripts = @('tests/scripts/llvm-coverage-discovery.tests.ps1','tests/scripts/llvm-coverage-report.tests.ps1','tests/scripts/coverage-runner.tests.ps1','tests/scripts/msvc-coverage-link.tests.ps1','tests/scripts/msvc-coverage-lcov.tests.ps1','tests/scripts/msvc-visual-studio.integration.tests.ps1')
+$scripts = @('tests/scripts/llvm-coverage-discovery.ps1','tests/scripts/llvm-coverage-report.ps1','tests/scripts/coverage-runner.ps1','tests/scripts/msvc-coverage-link.ps1','tests/scripts/msvc-coverage-lcov.ps1','tests/scripts/msvc-visual-studio.integration.ps1')
 foreach ($relative in $scripts) {
     $path = Join-Path $root $relative
     if (-not (Test-Path $path -PathType Leaf)) { throw "Missing verification script: $relative" }
