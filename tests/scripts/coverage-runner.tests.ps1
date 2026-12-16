@@ -50,6 +50,12 @@ exit /b %COVERAGE_TEST_EXIT%
             throw "CTest adapter arguments, environment, working directory, or invocation count were incorrect: $calls"
         }
 
+        # The standalone LLVM command-line path still propagates CTest's exit code.
+        Remove-Item Env:CMAKE_TOOLS_COVERAGE_TEST_NAMES
+        & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
+        if ($LASTEXITCODE -ne 8) { throw 'Standalone LLVM runner did not preserve the CTest exit code.' }
+        $env:CMAKE_TOOLS_COVERAGE_TEST_NAMES = '["test name"]'
+
         # The MSVC branch delegates to the package runner, which wraps the
         # unchanged CTest command in the collector configured in the cache.
         $fakeCollector = Join-Path $directory 'fake-collector.cmd'
