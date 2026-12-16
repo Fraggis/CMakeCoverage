@@ -11,7 +11,6 @@ New-Item -ItemType Directory -Path $directory | Out-Null
 try {
     $fakeCTest = Join-Path $directory 'fake ctest.cmd'
     $invocations = Join-Path $directory 'invocations.txt'
-    $result = Join-Path $directory 'result.json'
     @'
 @echo off
 echo [%~1] [%~2] [%CD%] [%COVERAGE_TEST_ENV%]>>"%COVERAGE_TEST_INVOCATIONS%"
@@ -29,16 +28,15 @@ exit /b %COVERAGE_TEST_EXIT%
     try {
         & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
         if ($LASTEXITCODE -ne 0) { throw 'LLVM dispatcher failed.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 0) {
-            throw 'LLVM dispatcher did not preserve the CTest result.'
+        if (Test-Path -LiteralPath (Join-Path $directory 'result.json')) {
+            throw 'LLVM dispatcher wrote the deprecated CTest result file.'
         }
         $calls = @(Get-Content -LiteralPath $invocations)
         if ($calls.Count -ne 1 -or $calls[0] -cne "[-R] [test name] [$directory] [forwarded]") {
             throw "CTest arguments, environment, working directory, or invocation count were incorrect: $calls"
         }
 
-        Remove-Item -LiteralPath $result, $invocations
+        Remove-Item -LiteralPath $invocations
         Remove-Item -LiteralPath (Join-Path $directory 'Testing') -Recurse -Force -ErrorAction SilentlyContinue
         $env:COVERAGE_CTEST_INVOCATION = @{
             command = $fakeCTest
@@ -46,9 +44,12 @@ exit /b %COVERAGE_TEST_EXIT%
         } | ConvertTo-Json -Compress
         & $pwsh -NoProfile -File $adapter
         if ($LASTEXITCODE -ne 0) { throw 'CTest adapter failed without dashboard output.' }
-        $outcome = Get-Content -LiteralPath $result -Raw | ConvertFrom-Json
-        if ($outcome.ctestExitCode -ne 8 -or $outcome.collectorExitCode -ne 0) {
-            throw 'CTest adapter did not preserve the CTest process exit code without dashboard output.'
+        if (Test-Path -LiteralPath (Join-Path $directory 'result.json')) {
+            throw 'CTest adapter wrote the deprecated result file.'
+        }
+        $calls = @(Get-Content -LiteralPath $invocations)
+        if ($calls.Count -ne 2 -or $calls[1] -cne "[-R] [test name] [$directory] [forwarded]") {
+            throw "CTest adapter did not preserve the invocation: $calls"
         }
         if (Test-Path -LiteralPath (Join-Path $directory 'Testing')) {
             throw 'The LLVM adapter unexpectedly created or required CTest dashboard results.'
@@ -83,7 +84,7 @@ exit /b 8
 '@ | Set-Content -LiteralPath $fakeCTest
         $env:COVERAGE_TEST_COLLECTOR_EXIT = '0'
         $env:COVERAGE_TEST_OUTPUT = 'normal'
-        Remove-Item -LiteralPath $result, $invocations -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $invocations -ErrorAction SilentlyContinue
         & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
         if ($LASTEXITCODE -ne 0) { throw 'MSVC runner failed.' }
         $calls = @(Get-Content -LiteralPath $invocations)
@@ -137,7 +138,7 @@ exit 8
         $env:CMAKE_TOOLS_COVERAGE_TEST_NAMES = '[\"test name\"]'
 
         $env:COVERAGE_TEST_COLLECTOR_EXIT = '3'
-        Remove-Item -LiteralPath $result, $invocations -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $invocations -ErrorAction SilentlyContinue
         & $pwsh -NoProfile -File $runner $fakeCTest '-R' 'test name'
         if ($LASTEXITCODE -eq 0 -or
             (Test-Path -LiteralPath $invocations)) {
@@ -228,7 +229,7 @@ cmake_coverage_enable()
         }
 
         Set-Content -LiteralPath (Join-Path $directory 'cmakecoverage-mode.txt') -Value 'unsupported'
-        Remove-Item -LiteralPath $result, $invocations -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath $invocations -ErrorAction SilentlyContinue
         $diagnostic = & $pwsh -NoProfile -File $runner $fakeCTest 2>&1
         if ($LASTEXITCODE -eq 0 -or ($diagnostic -join "`n") -notmatch 'Unsupported coverage runner mode' -or
             (Test-Path -LiteralPath $invocations)) {
